@@ -1,15 +1,17 @@
 // ============================================================
 // HackHub — Express Server (Entry Point)
 // ============================================================
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const { initSchema, seedData, db } = require('./db');
 const { startScheduler } = require('./services/aggregator');
+const { apiLimiter } = require('./middleware/rateLimit');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+app.set('trust proxy', 1);
 
 // ============================================================
 // MIDDLEWARE
@@ -18,15 +20,17 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Serve uploaded files
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Serve uploaded files (with short cache)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '1d' }));
 
 // Serve frontend static files
-app.use(express.static(path.join(__dirname, '../hackhub-frontend')));
+const staticMaxAge = process.env.NODE_ENV === 'production' ? '1h' : 0;
+app.use(express.static(path.join(__dirname, '../hackhub-frontend'), { maxAge: staticMaxAge }));
 
 // ============================================================
 // API ROUTES
 // ============================================================
+app.use('/api', apiLimiter);
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/hackathons', require('./routes/hackathons'));
 app.use('/api/applications', require('./routes/applications'));

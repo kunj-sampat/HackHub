@@ -11,7 +11,7 @@ async function initCalendarPage() {
   let regionFilter = 'all';
 
   try {
-    const res = await API.getHackathons({ limit: 200, sort: 'upcoming' });
+    const res = await API.getHackathons({ limit: 200, sort: 'upcoming', fields: 'calendar' });
     allHackathons = res?.hackathons || [];
   } catch {}
 

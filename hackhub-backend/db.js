@@ -44,6 +44,10 @@ function all(sql, params = []) {
 async function initSchema() {
   await run('PRAGMA foreign_keys = ON');
   await run('PRAGMA journal_mode = WAL');
+  await run('PRAGMA synchronous = NORMAL');
+  await run('PRAGMA temp_store = MEMORY');
+  await run('PRAGMA cache_size = -16000');
+  await run('PRAGMA busy_timeout = 5000');
 
   await run(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -122,6 +126,11 @@ async function initSchema() {
   await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_source ON hackathons(source_platform, source_region)`);
   await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_status ON hackathons(status)`);
   await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_start ON hackathons(start_date)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_active_feed ON hackathons(status, last_synced_at DESC, participant_count DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_region_status ON hackathons(source_region, status, last_synced_at DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_featured ON hackathons(featured, status, participant_count DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_deadline ON hackathons(status, reg_deadline)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_hackathons_free_team ON hackathons(is_free, team_min, status)`);
 
   await run(`CREATE TABLE IF NOT EXISTS sync_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -180,6 +189,12 @@ async function initSchema() {
     read INTEGER DEFAULT 0,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
+
+  await run(`CREATE INDEX IF NOT EXISTS idx_applications_user ON applications(participant_id, applied_at DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_bookmarks_user ON bookmarks(user_id, created_at DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_certificates_user ON certificates(user_id, created_at DESC)`);
+  await run(`CREATE INDEX IF NOT EXISTS idx_sync_logs_status ON sync_logs(status, id DESC)`);
+  await run(`ANALYZE`);
 }
 
 async function seedData() {

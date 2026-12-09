@@ -1,5 +1,5 @@
 // ============================================================
-// HackHub — Auth Routes (Participant / Builder Accounts)
+// HackHub — Auth Routes (Async Bcrypt + Rate-Limited)
 // ============================================================
 const express = require('express');
 const bcrypt = require('bcryptjs');
@@ -7,6 +7,7 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const { run, get } = require('../db');
 const { authenticateToken } = require('../middleware/auth');
+const { loginLimiter, registerLimiter } = require('../middleware/rateLimit');
 const router = express.Router();
 
 function signToken(user) {
@@ -25,21 +26,25 @@ function signToken(user) {
 
 router.post(
   '/register',
+  registerLimiter,
   [
     body('name').trim().notEmpty().withMessage('Name is required.'),
-    body('email').isEmail().withMessage('Valid email required.'),
+    body('email').trim().isEmail().withMessage('Valid email required.'),
     body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters.'),
   ],
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg });
 
-    const { name, email, password, college, bio } = req.body;
+    const name = req.body.name.trim();
+    const email = req.body.email.trim().toLowerCase();
+    const { password, college, bio } = req.body;
+
     try {
       const existing = await get('SELECT id FROM users WHERE email = ?', [email]);
       if (existing) return res.status(409).json({ error: 'An account with this email already exists.' });
 
-      const passwordHash = bcrypt.hashSync(password, 10);
+      const passwordHash = await bcrypt.hash(password, 10);
       const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0f172a&color=f8fafc&size=128`;
       const result = await run(
         `INSERT INTO users (name,email,password_hash,role,avatar_url,bio,college) VALUES (?,?,?,?,?,?,?)`,
@@ -58,20 +63,28 @@ router.post(
 
 router.post(
   '/login',
+  loginLimiter,
   [
-    body('email').isEmail().withMessage('Valid email required.'),
+    body('email').trim().isEmail().withMessage('Valid email required.'),
     body('password').notEmpty().withMessage('Password is required.'),
   ],
   async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg });
 
-    const { email, password } = req.body;
+    const email = req.body.email.trim().toLowerCase();
+    const { password } = req.body;
+
     try {
-      const user = await get('SELECT * FROM users WHERE email=?', [email]);
-      if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+      const user = await get(
+        'SELECT id,name,email,password_hash,role,avatar_url,bio,college,company,github,linkedin,created_at FROM users WHERE email=?',
+        [email]
+      );
+      const valid = user ? await bcrypt.compare(password, user.password_hash) : false;
+      if (!valid) {
         return res.status(401).json({ error: 'Invalid email or password.' });
       }
+      loginLimiter.reset(req);
       const { password_hash, ...safe } = user;
       res.json({ token: signToken(safe), user: safe });
     } catch (err) {

@@ -3,6 +3,8 @@
 // ============================================================
 
 const API_BASE = '/api';
+let syncStatusPromise = null;
+let syncStatusCachedAt = 0;
 
 const API = {
   async request(method, path, body = null, opts = {}) {
@@ -59,8 +61,21 @@ const API = {
   },
   async getHackathon(id)  { return this.get(`/hackathons/${id}`, { silent: true }); },
   async getStats()        { return this.get('/hackathons/stats', { silent: true }); },
-  async getSyncStatus()   { return this.get('/hackathons/sync-status', { silent: true }); },
-  async triggerSync()     { return this.post('/hackathons/sync', {}); },
+  async getSyncStatus()   {
+    if (syncStatusPromise && Date.now() - syncStatusCachedAt < 30000) {
+      return syncStatusPromise;
+    }
+    syncStatusCachedAt = Date.now();
+    syncStatusPromise = this.get('/hackathons/sync-status', { silent: true }).catch((err) => {
+      syncStatusPromise = null;
+      throw err;
+    });
+    return syncStatusPromise;
+  },
+  async triggerSync()     {
+    syncStatusPromise = null;
+    return this.post('/hackathons/sync', {});
+  },
 
   // Participant Applications Tracker
   async getMyApplications()            { return this.get('/applications/my'); },

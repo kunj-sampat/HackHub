@@ -13,7 +13,12 @@ function parseJSON(str, fallback = []) {
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const rows = await all(
-      `SELECT b.id as bookmark_id, b.created_at as bookmarked_at, h.*
+      `SELECT b.id as bookmark_id, b.created_at as bookmarked_at,
+        h.id, h.source_platform, h.source_label, h.source_region, h.external_url,
+        h.organizer_name, h.organizer_avatar, h.title, h.slug, h.short_desc, h.mode,
+        h.location, h.start_date, h.end_date, h.reg_deadline, h.prize, h.team_min,
+        h.team_max, h.participant_count, h.is_free, h.thumbnail_url, h.tags,
+        h.categories, h.status, h.featured, h.popular
        FROM bookmarks b
        JOIN hackathons h ON b.hackathon_id = h.id
        WHERE b.user_id = ?

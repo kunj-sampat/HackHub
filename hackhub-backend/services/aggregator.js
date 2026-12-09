@@ -896,6 +896,8 @@ async function syncAllSources(reason = 'scheduled') {
 
   nextSyncAt = new Date(Date.now() + SYNC_INTERVAL_MS).toISOString();
   syncInProgress = false;
+  syncStatusCache = null;
+  syncVersion++;
 
   console.log(`✅ [Aggregator] Sync complete: ${allItems.length} fetched (${added} new, ${updated} updated). Next sync at ${nextSyncAt}`);
   console.log('   Sources:', Object.entries(sourceStats).map(([k, v]) => `${v.label}:${v.fetched}`).join(' | '));
@@ -903,14 +905,30 @@ async function syncAllSources(reason = 'scheduled') {
   return { status: finalStatus, totalFetched: allItems.length, added, updated, sources: sourceStats, finishedAt };
 }
 
+let syncStatusCache = null;
+let syncStatusCachedAt = 0;
+let syncVersion = 1;
+
+function getSyncVersion() {
+  return syncVersion;
+}
+
 async function getSyncStatus() {
-  const latest = await get(`SELECT * FROM sync_logs ORDER BY id DESC LIMIT 1`);
-  const counts = await all(`SELECT source_platform, source_label, source_region, COUNT(*) as count FROM hackathons WHERE status != 'closed' GROUP BY source_platform`);
+  if (syncStatusCache && !syncInProgress && Date.now() - syncStatusCachedAt < 60000) {
+    return syncStatusCache;
+  }
+
+  const [latest, counts] = await Promise.all([
+    get(`SELECT finished_at, started_at, status, total_fetched, new_added, updated_count, sources_json FROM sync_logs ORDER BY id DESC LIMIT 1`),
+    all(`SELECT source_platform, source_label, source_region, COUNT(*) as count FROM hackathons WHERE status != 'closed' GROUP BY source_platform`),
+  ]);
+
   let sources = {};
   if (latest?.sources_json) {
     try { sources = JSON.parse(latest.sources_json); } catch {}
   }
-  return {
+
+  const payload = {
     syncInProgress,
     intervalHours: 5,
     lastSyncAt: latest?.finished_at || latest?.started_at || null,
@@ -923,6 +941,12 @@ async function getSyncStatus() {
     activeBySource: counts,
     platforms: SOURCES_META,
   };
+
+  if (!syncInProgress) {
+    syncStatusCache = payload;
+    syncStatusCachedAt = Date.now();
+  }
+  return payload;
 }
 
 async function startScheduler() {
@@ -948,6 +972,7 @@ async function startScheduler() {
 module.exports = {
   syncAllSources,
   getSyncStatus,
+  getSyncVersion,
   startScheduler,
   SOURCES_META,
   SYNC_INTERVAL_MS,
