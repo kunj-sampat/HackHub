@@ -1833,8 +1833,32 @@ h1, h2, h3, h4, h5, h6 { font-weight: 700; letter-spacing: -0.025em; line-height
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   font-size: 0.8rem;
   color: var(--text-muted);
+}
+.footer-credit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-muted);
+}
+.footer-heart {
+  color: var(--rose);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.footer-author-link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+.footer-author-link:hover {
+  color: var(--text-primary);
+  border-bottom-color: var(--text-primary);
 }
 
 .flex { display: flex; }
