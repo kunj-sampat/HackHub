@@ -38,6 +38,9 @@ const Icons = {
   shield: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
   wrench: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
   compass: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="15" height="15"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+  calendarPlus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" width="14" height="14"><path d="M8 2v4M16 2v4M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><path d="M3 10h18M19 16v6M16 19h6"/></svg>`,
+  download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" width="14" height="14"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>`,
+  columns: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" width="14" height="14"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>`,
 };
 
 const Utils = {
@@ -220,7 +223,141 @@ const Modal = {
   },
 };
 
+// ============================================================
+// One-Click Google Calendar & .ics Export
+// ============================================================
+const CalendarExport = {
+  _toYmd(str) {
+    if (!str) return null;
+    const d = new Date(str);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toISOString().split('T')[0].replace(/-/g, '');
+  },
+  _nextDayYmd(str) {
+    const base = str ? new Date(str) : new Date();
+    const d = Number.isNaN(base.getTime()) ? new Date() : base;
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().split('T')[0].replace(/-/g, '');
+  },
+  _escapeIcs(str = '') {
+    return String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  },
+
+  googleUrl(h) {
+    const startRaw = h.start_date || h.reg_deadline || new Date().toISOString().split('T')[0];
+    const endRaw = h.end_date || startRaw;
+    const startYmd = this._toYmd(startRaw) || this._toYmd(new Date().toISOString());
+    const endYmd = this._nextDayYmd(endRaw);
+
+    const details = [
+      h.short_desc || '',
+      '',
+      `Platform: ${h.source_label || 'HackHub'}`,
+      h.prize ? `Prize Pool: ${h.prize}` : '',
+      h.reg_deadline ? `Registration Deadline: ${Utils.formatDateLong(h.reg_deadline)}` : '',
+      h.external_url ? `Official Link: ${h.external_url}` : '',
+    ].filter(Boolean).join('\n');
+
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `${h.title} (${h.source_label || 'HackHub'})`,
+      dates: `${startYmd}/${endYmd}`,
+      details,
+      location: h.location || 'Online',
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  },
+
+  buildIcs(h) {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    const startRaw = h.start_date || h.reg_deadline || new Date().toISOString().split('T')[0];
+    const endRaw = h.end_date || startRaw;
+    const startYmd = this._toYmd(startRaw);
+    const endYmd = this._nextDayYmd(endRaw);
+
+    const desc = [
+      h.short_desc || '',
+      `Platform: ${h.source_label || 'HackHub'}`,
+      h.prize ? `Prize: ${h.prize}` : '',
+      h.reg_deadline ? `Registration Deadline: ${h.reg_deadline}` : '',
+      h.external_url ? `Register: ${h.external_url}` : '',
+    ].filter(Boolean).join('\n');
+
+    const events = [
+      [
+        'BEGIN:VEVENT',
+        `UID:hackhub-event-${h.id || Date.now()}@hackhub`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${startYmd}`,
+        `DTEND;VALUE=DATE:${endYmd}`,
+        `SUMMARY:${this._escapeIcs(h.title)}`,
+        `DESCRIPTION:${this._escapeIcs(desc)}`,
+        `LOCATION:${this._escapeIcs(h.location || 'Online')}`,
+        h.external_url ? `URL:${h.external_url}` : '',
+        'BEGIN:VALARM',
+        'TRIGGER:-P1D',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:${this._escapeIcs(`Reminder: ${h.title} starts tomorrow`)}`,
+        'END:VALARM',
+        'END:VEVENT',
+      ].filter(Boolean).join('\r\n'),
+    ];
+
+    if (h.reg_deadline && h.reg_deadline !== startRaw) {
+      const dlStart = this._toYmd(h.reg_deadline);
+      const dlEnd = this._nextDayYmd(h.reg_deadline);
+      if (dlStart) {
+        events.push([
+          'BEGIN:VEVENT',
+          `UID:hackhub-deadline-${h.id || Date.now()}@hackhub`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${dlStart}`,
+          `DTEND;VALUE=DATE:${dlEnd}`,
+          `SUMMARY:${this._escapeIcs(`Deadline: ${h.title}`)}`,
+          `DESCRIPTION:${this._escapeIcs(`Registration closes for ${h.title}.\n${h.external_url || ''}`)}`,
+          `LOCATION:${this._escapeIcs(h.location || 'Online')}`,
+          'BEGIN:VALARM',
+          'TRIGGER:-P1D',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${this._escapeIcs(`Registration closes tomorrow for ${h.title}`)}`,
+          'END:VALARM',
+          'END:VEVENT',
+        ].join('\r\n'));
+      }
+    }
+
+    return [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//HackHub//Hackathon Index//EN',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      ...events,
+      'END:VCALENDAR',
+    ].join('\r\n');
+  },
+
+  downloadIcs(h) {
+    const ics = this.buildIcs(h);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(h.slug || 'hackathon').replace(/[^a-z0-9-_]/gi, '-')}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    Toast.success('Calendar invite (.ics) downloaded.');
+  },
+};
+
 window.Icons = Icons;
 window.Utils = Utils;
 window.Toast = Toast;
 window.Modal = Modal;
+window.CalendarExport = CalendarExport;

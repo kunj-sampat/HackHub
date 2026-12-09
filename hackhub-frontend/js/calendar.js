@@ -87,6 +87,7 @@ async function initCalendarPage() {
       ${!matches.length
         ? '<p style="font-size:0.875rem;color:var(--text-muted)">No hackathon starts or deadlines on this date.</p>'
         : matches.map((h) => {
+            window.__hackCache?.set(Number(h.id), h);
             const isStart = (h.start_date || '').startsWith(dateStr);
             return `
               <div class="day-event-card">
@@ -98,9 +99,11 @@ async function initCalendarPage() {
                   </div>
                   <div class="day-event-title">${Utils.sanitize(h.title)}</div>
                   <div class="day-event-type">${Utils.sanitize(h.location || 'Online')} · ${Utils.sanitize(h.prize || 'Prizes')}</div>
-                  <div style="display:flex;gap:0.4rem;margin-top:0.55rem">
+                  <div style="display:flex;gap:0.4rem;margin-top:0.55rem;flex-wrap:wrap">
                     <a href="/hackathon-details.html?id=${h.id}" class="btn btn-outline btn-xs">Details</a>
                     <a href="${Utils.sanitize(h.external_url || '#')}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">Apply ${Icons.externalLink}</a>
+                    <a href="${Utils.sanitize(CalendarExport.googleUrl(h))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">${Icons.calendarPlus} Google Cal</a>
+                    <button type="button" class="btn btn-outline btn-xs" onclick="CalendarExport.downloadIcs(window.__hackCache.get(${h.id}))">${Icons.download} .ics</button>
                   </div>
                 </div>
               </div>`;

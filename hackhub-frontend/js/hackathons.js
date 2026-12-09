@@ -23,6 +23,12 @@ async function initHackathonsPage() {
       if (chip) chip.classList.add('active');
     }
   });
+  ['free', 'cash', 'solo'].forEach((k) => {
+    if (params.get(k) === 'true') {
+      currentFilters[k] = 'true';
+      document.querySelectorAll(`.filter-chip[data-toggle="${k}"]`).forEach((c) => c.classList.add('active'));
+    }
+  });
   if (currentFilters.search) {
     const inp = document.getElementById('search-input');
     if (inp) inp.value = currentFilters.search;
@@ -71,13 +77,25 @@ async function initSyncBanner() {
 }
 
 function initFilters() {
-  document.querySelectorAll('.filter-chip').forEach((chip) => {
+  document.querySelectorAll('.filter-chip[data-group]').forEach((chip) => {
     chip.addEventListener('click', () => {
       const group = chip.dataset.group;
       const wasActive = chip.classList.contains('active');
       document.querySelectorAll(`.filter-chip[data-group="${group}"]`).forEach((c) => c.classList.remove('active'));
       if (!wasActive) chip.classList.add('active');
       currentFilters[group] = wasActive ? '' : chip.dataset.value;
+      currentPage = 1;
+      loadHackathons();
+    });
+  });
+
+  // Independent boolean quick filters (Free Only, Cash Prizes, Solo Friendly)
+  document.querySelectorAll('.filter-chip[data-toggle]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.toggle;
+      const next = currentFilters[key] !== 'true';
+      currentFilters[key] = next ? 'true' : '';
+      document.querySelectorAll(`.filter-chip[data-toggle="${key}"]`).forEach((c) => c.classList.toggle('active', next));
       currentPage = 1;
       loadHackathons();
     });
@@ -286,11 +304,37 @@ function renderDetails(h, isBookmarked, isTracked) {
     if (el) el.textContent = val;
   });
 
-  // External Apply CTA
+  // External Apply CTA + Calendar & Compare Actions
   const extBtn = document.getElementById('details-external-apply');
   if (extBtn) {
     extBtn.href = h.external_url || '#';
     extBtn.innerHTML = `Register on ${Utils.sanitize(h.source_label || 'Official Site')} ${Icons.externalLink}`;
+  }
+
+  window.__hackCache?.set(Number(h.id), h);
+  const gcalBtn = document.getElementById('details-gcal');
+  if (gcalBtn) {
+    gcalBtn.href = CalendarExport.googleUrl(h);
+    gcalBtn.innerHTML = `${Icons.calendarPlus} Google Calendar`;
+  }
+  const icsBtn = document.getElementById('details-ics');
+  if (icsBtn) {
+    icsBtn.innerHTML = `${Icons.download} .ics`;
+    icsBtn.addEventListener('click', () => CalendarExport.downloadIcs(h));
+  }
+  const cmpBtn = document.getElementById('details-compare');
+  if (cmpBtn && typeof CompareTray !== 'undefined') {
+    const syncCmp = () => {
+      const active = CompareTray.has(h.id);
+      cmpBtn.innerHTML = `${Icons.columns} ${active ? 'Comparing' : 'Compare'}`;
+      cmpBtn.classList.toggle('btn-primary', active);
+      cmpBtn.classList.toggle('btn-outline', !active);
+    };
+    syncCmp();
+    cmpBtn.addEventListener('click', () => {
+      CompareTray.toggle(h.id);
+      syncCmp();
+    });
   }
 
   // Timeline

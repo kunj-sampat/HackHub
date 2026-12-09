@@ -64,6 +64,15 @@
         </div>
 
         <div class="filter-section">
+          <div class="filter-section-label">Quick Filters</div>
+          <div class="filter-chips">
+            <button class="filter-chip" data-toggle="free" data-value="true" type="button">Free Only</button>
+            <button class="filter-chip" data-toggle="cash" data-value="true" type="button">Cash Prizes</button>
+            <button class="filter-chip" data-toggle="solo" data-value="true" type="button">Solo Friendly</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
           <div class="filter-section-label">Region</div>
           <div class="filter-chips">
             <button class="filter-chip" data-group="region" data-value="india" type="button">India (3 sites)</button>
@@ -138,7 +147,14 @@
         </div>
 
         <div class="results-bar">
-          <span id="results-count">Loading index...</span>
+          <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+            <span id="results-count">Loading index...</span>
+            <div class="quick-filter-strip">
+              <button class="filter-chip" data-toggle="free" data-value="true" type="button">Free Only</button>
+              <button class="filter-chip" data-toggle="cash" data-value="true" type="button">Cash Prizes</button>
+              <button class="filter-chip" data-toggle="solo" data-value="true" type="button">Solo Friendly</button>
+            </div>
+          </div>
           <div style="display:flex;align-items:center;gap:0.5rem">
             <label for="sort-select" style="font-size:0.78rem;color:var(--text-muted)">Sort:</label>
             <select class="sort-select" id="sort-select">

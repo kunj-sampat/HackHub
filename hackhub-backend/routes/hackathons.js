@@ -98,6 +98,10 @@ router.get('/', async (req, res) => {
       source = '',
       region = '',
       featured = '',
+      free = '',
+      cash = '',
+      solo = '',
+      ids = '',
       sort = 'newest',
       page = 1,
       limit = 12,
@@ -106,6 +110,19 @@ router.get('/', async (req, res) => {
     let where = 'WHERE 1=1';
     const params = [];
 
+    if (ids) {
+      const idList = String(ids)
+        .split(',')
+        .map((x) => parseInt(x.trim(), 10))
+        .filter((x) => Number.isInteger(x) && x > 0)
+        .slice(0, 10);
+      if (idList.length) {
+        where += ` AND h.id IN (${idList.map(() => '?').join(',')})`;
+        params.push(...idList);
+      } else {
+        return res.json({ hackathons: [], total: 0, page: 1, pages: 0 });
+      }
+    }
     if (search) {
       where += ' AND (h.title LIKE ? OR h.short_desc LIKE ? OR h.location LIKE ? OR h.organizer_name LIKE ? OR h.tags LIKE ?)';
       const s = `%${search}%`;
@@ -127,10 +144,19 @@ router.get('/', async (req, res) => {
       where += ' AND h.source_region = ?';
       params.push(region);
     }
+    if (free === 'true') {
+      where += ' AND h.is_free = 1';
+    }
+    if (cash === 'true') {
+      where += " AND (h.prize LIKE '%$%' OR h.prize LIKE '%₹%' OR LOWER(h.prize) LIKE '%rs%' OR LOWER(h.prize) LIKE '%inr%' OR LOWER(h.prize) LIKE '%cash%' OR LOWER(h.prize) LIKE '%usd%')";
+    }
+    if (solo === 'true') {
+      where += ' AND h.team_min <= 1';
+    }
     if (status) {
       where += ' AND h.status = ?';
       params.push(status);
-    } else {
+    } else if (!ids) {
       where += " AND h.status != 'closed'";
     }
     if (featured === 'true') {

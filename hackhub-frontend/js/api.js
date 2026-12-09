@@ -53,6 +53,10 @@ const API = {
     const qs = new URLSearchParams(clean).toString();
     return this.get(`/hackathons${qs ? '?' + qs : ''}`, { silent: true });
   },
+  async getHackathonsByIds(ids = []) {
+    if (!ids.length) return { hackathons: [] };
+    return this.get(`/hackathons?ids=${encodeURIComponent(ids.join(','))}&limit=10`, { silent: true });
+  },
   async getHackathon(id)  { return this.get(`/hackathons/${id}`, { silent: true }); },
   async getStats()        { return this.get('/hackathons/stats', { silent: true }); },
   async getSyncStatus()   { return this.get('/hackathons/sync-status', { silent: true }); },
