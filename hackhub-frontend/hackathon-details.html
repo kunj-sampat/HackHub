@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hackathon Details — HackHub</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2.4'><path d='M8 6L3 12l5 6M16 6l5 6-5 6M13.5 4l-3 16'/></svg>">
+</head>
+<body data-page="details">
+
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="nav-brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>
+      </span>
+      <span>HackHub</span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a href="/index.html" class="nav-link">Home</a>
+      <a href="/hackathons.html" class="nav-link active">Explore</a>
+      <a href="/calendar.html" class="nav-link">Calendar</a>
+      <a href="/bookmarks.html" class="nav-link">Bookmarks</a>
+    </nav>
+    <div class="nav-actions" id="nav-actions"></div>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="details-hero">
+  <img id="details-hero-img" src="" alt="Hackathon Banner" class="details-hero-img">
+  <div class="details-hero-overlay"></div>
+  <div class="details-hero-content">
+    <div id="details-badges" style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-bottom:0.75rem"></div>
+    <h1 id="details-title" class="t-h1" style="color:#fafafa">Loading event...</h1>
+  </div>
+</div>
+
+<div class="section" id="details-container" style="padding-top:2.25rem">
+  <div class="container">
+    <div class="details-layout">
+      <div>
+        <div class="details-section" id="details-org"></div>
+
+        <div class="details-section">
+          <h2 class="details-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+            About This Hackathon
+          </h2>
+          <div id="details-desc" style="font-size:0.9375rem;color:var(--text-secondary);line-height:1.75"></div>
+        </div>
+
+        <div class="details-section" id="timeline-wrap">
+          <h2 class="details-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Key Dates
+          </h2>
+          <div class="timeline-list" id="details-timeline"></div>
+        </div>
+
+        <div class="details-section" id="prizes-wrap">
+          <h2 class="details-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            Prize Breakdown
+          </h2>
+          <div id="details-prizes"></div>
+        </div>
+
+        <div class="details-section" id="rules-wrap">
+          <h2 class="details-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Rules &amp; Guidelines
+          </h2>
+          <div id="details-rules"></div>
+        </div>
+
+        <div class="details-section" id="faqs-wrap">
+          <h2 class="details-section-title">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+            Frequently Asked Questions
+          </h2>
+          <div id="details-faqs"></div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="details-sidebar-card">
+          <div style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1.15rem">
+            <a id="details-external-apply" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full btn-lg">
+              Register on Official Site
+            </a>
+            <div style="display:flex;gap:0.5rem">
+              <button id="details-track" class="btn btn-outline btn-full btn-sm" type="button">Track Application</button>
+              <button id="details-bookmark" class="btn btn-outline btn-sm" type="button" style="flex-shrink:0">Save</button>
+            </div>
+          </div>
+
+          <div style="border-top:1px solid var(--border-subtle);padding-top:0.5rem">
+            <div class="details-meta-row">
+              <span class="details-meta-label">Source</span>
+              <span class="details-meta-value" id="meta-source">—</span>
+            </div>
+            <div class="details-meta-row">
+              <span class="details-meta-label">Event Window</span>
+              <span class="details-meta-value" id="meta-date">—</span>
+            </div>
+            <div class="details-meta-row">
+              <span class="details-meta-label">Reg. Deadline</span>
+              <span class="details-meta-value" id="meta-deadline">—</span>
+            </div>
+            <div class="details-meta-row">
+              <span class="details-meta-label">Location</span>
+              <span class="details-meta-value" id="meta-location">—</span>
+            </div>
+            <div class="details-meta-row">
+              <span class="details-meta-label">Team Size</span>
+              <span class="details-meta-value" id="meta-team">—</span>
+            </div>
+            <div class="details-meta-row">
+              <span class="details-meta-label">Prize Pool</span>
+              <span class="details-meta-value" id="meta-prize">—</span>
+            </div>
+            <div class="details-meta-row">
+              <span class="details-meta-label">Registrations</span>
+              <span class="details-meta-value" id="meta-participants">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="details-section" style="padding:1.15rem">
+          <div class="filter-section-label" style="margin-bottom:0.7rem">Share Event</div>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+            <button class="btn btn-outline btn-xs" type="button" onclick="navigator.clipboard.writeText(window.location.href);Toast.success('Link copied.')">Copy Link</button>
+            <a id="share-twitter" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">Post on X</a>
+            <a id="share-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">LinkedIn</a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- Personal Tracker Modal -->
+<div class="modal-overlay" id="apply-modal">
+  <div class="modal anim-scale-in">
+    <div class="modal-header">
+      <h3 class="modal-title">Track Application</h3>
+      <button class="modal-close" type="button" onclick="Modal.hide('apply-modal')">&times;</button>
+    </div>
+    <p style="font-size:0.875rem;color:var(--text-secondary);margin-bottom:1rem">
+      Save <strong id="apply-hackathon-name"></strong> to your personal participant tracker after registering on the official platform.
+    </p>
+    <form id="apply-form">
+      <input type="hidden" id="apply-hackathon-id">
+      <div class="form-group">
+        <label class="form-label" for="apply-team">Team Name <span style="color:var(--text-muted)">(optional)</span></label>
+        <input type="text" id="apply-team" class="form-input" placeholder="e.g. Kernel Collective">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="apply-project">Project Idea <span style="color:var(--text-muted)">(optional)</span></label>
+        <input type="text" id="apply-project" class="form-input" placeholder="e.g. Local-first RAG assistant">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" onclick="Modal.hide('apply-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Save to Tracker</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+<script src="/js/utils.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/hackathons.js"></script>
+<script>
+  document.getElementById('apply-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'apply-modal') Modal.hide('apply-modal');
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    initDetailsPage();
+  });
+</script>
+</body>
+</html>

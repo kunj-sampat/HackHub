@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookmarks — HackHub</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2.4'><path d='M8 6L3 12l5 6M16 6l5 6-5 6M13.5 4l-3 16'/></svg>">
+</head>
+<body data-page="bookmarks">
+
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="nav-brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>
+      </span>
+      <span>HackHub</span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a href="/index.html" class="nav-link">Home</a>
+      <a href="/hackathons.html" class="nav-link">Explore</a>
+      <a href="/calendar.html" class="nav-link">Calendar</a>
+      <a href="/bookmarks.html" class="nav-link active">Bookmarks</a>
+      <a href="/certificates.html" class="nav-link">Certificates</a>
+    </nav>
+    <div class="nav-actions" id="nav-actions"></div>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="page-header">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div>
+        <span class="section-kicker">Saved</span>
+        <h1 class="t-h1">Bookmarked Hackathons</h1>
+        <p style="color:var(--text-secondary);font-size:0.9375rem;margin-top:0.3rem">
+          Events you've saved across India and global platforms.
+        </p>
+      </div>
+      <div style="display:flex;gap:0.65rem;align-items:center">
+        <select id="bm-sort" class="filter-select">
+          <option value="added">Recently Saved</option>
+          <option value="deadline">By Deadline</option>
+        </select>
+        <a href="/hackathons.html" class="btn btn-primary btn-sm">Explore More</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="padding-top:2rem">
+  <div class="container">
+    <div id="bookmarks-grid" class="cards-grid"></div>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+<script src="/js/utils.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/calendar.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initBookmarksPage();
+  });
+</script>
+</body>
+</html>

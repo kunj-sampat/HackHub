@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Workspace — HackHub</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2.4'><path d='M8 6L3 12l5 6M16 6l5 6-5 6M13.5 4l-3 16'/></svg>">
+</head>
+
+<body data-page="participant-dashboard">
+
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="/index.html" class="nav-brand">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="16" height="16">
+            <path d="M8 6L3 12l5 6M16 6l5 6-5 6M13.5 4l-3 16" />
+          </svg>
+        </span>
+        <span>HackHub</span>
+      </a>
+      <nav class="nav-links" id="nav-links">
+        <a href="/index.html" class="nav-link">Home</a>
+        <a href="/hackathons.html" class="nav-link">Explore</a>
+        <a href="/calendar.html" class="nav-link">Calendar</a>
+        <a href="/participant-dashboard.html" class="nav-link active">Workspace</a>
+      </nav>
+      <div class="nav-actions" id="nav-actions"></div>
+      <button class="nav-toggle" id="nav-toggle"
+        aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <div class="dash-layout">
+    <aside class="dash-sidebar" id="dash-sidebar">
+      <div class="sidebar-profile">
+        <img id="sidebar-avatar" src="" alt="Avatar" class="sidebar-avatar">
+        <div style="min-width:0">
+          <div class="sidebar-name" data-user-name>Loading...</div>
+          <div style="font-size:0.72rem;color:var(--text-muted)">Builder Account</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-section-label">Workspace</div>
+        <button class="sidebar-link active" data-panel="overview" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect width="7" height="7" x="3" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="3" rx="1" />
+            <rect width="7" height="7" x="14" y="14" rx="1" />
+            <rect width="7" height="7" x="3" y="14" rx="1" />
+          </svg>
+          Overview
+        </button>
+        <button class="sidebar-link" data-panel="applications" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+            <polyline points="14 2 14 8 20 8" />
+          </svg>
+          Tracked Events
+        </button>
+        <button class="sidebar-link" data-panel="bookmarks" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          Saved Bookmarks
+        </button>
+        <button class="sidebar-link" data-panel="certificates" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="8" r="6" />
+            <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+          </svg>
+          Certificates
+        </button>
+        <button class="sidebar-link" data-panel="reports" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          PDF Report
+        </button>
+
+        <div class="sidebar-section-label" style="margin-top:0.75rem">Account</div>
+        <button class="sidebar-link" data-panel="profile" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          Profile Settings
+        </button>
+        <button class="sidebar-link danger" type="button" onclick="Auth.logout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />
+          </svg>
+          Sign Out
+        </button>
+      </nav>
+    </aside>
+
+    <main class="dash-main">
+      <!-- OVERVIEW -->
+      <div class="dash-panel active" id="overview">
+        <div class="dash-welcome">
+          <div>
+            <h2>Welcome back, <span data-user-first>Builder</span></h2>
+            <p>Track your applications, watch closing deadlines, and archive certificates.</p>
+          </div>
+          <a href="/hackathons.html" class="btn btn-primary btn-sm">Explore Live Index</a>
+        </div>
+
+        <div class="dash-stats-row">
+          <div class="dash-stat">
+            <div class="dash-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+              </svg>
+            </div>
+            <div>
+              <div class="dash-stat-value" id="stat-applications">—</div>
+              <div class="dash-stat-label">Tracked Events</div>
+            </div>
+          </div>
+          <div class="dash-stat">
+            <div class="dash-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+              </svg>
+            </div>
+            <div>
+              <div class="dash-stat-value" id="stat-bookmarks">—</div>
+              <div class="dash-stat-label">Saved Events</div>
+            </div>
+          </div>
+          <div class="dash-stat">
+            <div class="dash-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <path d="M16 2v4M8 2v4M3 10h18" />
+              </svg>
+            </div>
+            <div>
+              <div class="dash-stat-value" id="stat-upcoming">—</div>
+              <div class="dash-stat-label">Upcoming Starts</div>
+            </div>
+          </div>
+          <div class="dash-stat">
+            <div class="dash-stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="8" r="6" />
+                <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+              </svg>
+            </div>
+            <div>
+              <div class="dash-stat-value" id="stat-certificates">—</div>
+              <div class="dash-stat-label">Certificates</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <span class="dash-card-title">Recent Tracked Hackathons</span>
+              <button class="btn btn-outline btn-xs" type="button"
+                onclick="document.querySelector('.sidebar-link[data-panel=applications]').click()">View All</button>
+            </div>
+            <div class="dash-card-body" id="recent-apps-preview"></div>
+          </div>
+          <div class="dash-card">
+            <div class="dash-card-header">
+              <span class="dash-card-title">Saved Event Deadlines</span>
+              <a href="/bookmarks.html" class="btn btn-outline btn-xs">Bookmarks</a>
+            </div>
+            <div class="dash-card-body" id="upcoming-deadlines"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TRACKED EVENTS -->
+      <div class="dash-panel" id="applications">
+        <div class="flex justify-between items-center" style="margin-bottom:1.25rem">
+          <h2 class="t-h2">Tracked Hackathons</h2>
+          <a href="/hackathons.html" class="btn btn-primary btn-sm">Find More Events</a>
+        </div>
+        <div id="applications-list"></div>
+      </div>
+
+      <!-- BOOKMARKS -->
+      <div class="dash-panel" id="bookmarks">
+        <div class="flex justify-between items-center" style="margin-bottom:1.25rem">
+          <h2 class="t-h2">Saved Hackathons</h2>
+          <a href="/hackathons.html" class="btn btn-outline btn-sm">Explore Index</a>
+        </div>
+        <div id="bookmarks-grid"></div>
+      </div>
+
+      <!-- CERTIFICATES -->
+      <div class="dash-panel" id="certificates">
+        <div style="margin-bottom:1.25rem">
+          <h2 class="t-h2">Certificates Archive</h2>
+          <p style="color:var(--text-secondary);font-size:0.875rem;margin-top:0.25rem">Upload and manage your hackathon
+            certificates.</p>
+        </div>
+        <div id="certificates-grid"></div>
+      </div>
+
+      <!-- REPORTS -->
+      <div class="dash-panel" id="reports">
+        <div style="margin-bottom:1.25rem">
+          <h2 class="t-h2">Activity Report</h2>
+          <p style="color:var(--text-secondary);font-size:0.875rem;margin-top:0.25rem">Download a PDF summary of your
+            tracked hackathons, bookmarks, and certificates.</p>
+        </div>
+        <div class="report-card">
+          <div class="report-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+              <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+          </div>
+          <div>
+            <div class="report-title">Participant Activity Report (PDF)</div>
+            <div class="report-desc">Includes your builder profile, all tracked hackathons across Unstop, Devfolio,
+              Devnovate, Devpost, and MLH, saved bookmarks, and uploaded certificates.</div>
+            <div class="report-actions">
+              <button id="download-report-btn" class="btn btn-primary btn-sm" type="button"
+                onclick="downloadParticipantReport()">
+                Download PDF Report
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div class="dash-panel" id="profile">
+        <div style="margin-bottom:1.25rem">
+          <h2 class="t-h2">Profile Settings</h2>
+          <p style="color:var(--text-secondary);font-size:0.875rem;margin-top:0.25rem">Update your builder profile
+            details.</p>
+        </div>
+        <div class="dash-card">
+          <div class="dash-card-body">
+            <div id="profile-form-container">
+              <div class="loader"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container"></div>
+  <script src="/js/utils.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/auth.js"></script>
+  <script src="/js/main.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const links = document.querySelectorAll('.sidebar-link[data-panel]');
+      const panels = document.querySelectorAll('.dash-panel');
+      function activate(panelId) {
+        links.forEach((l) => l.classList.toggle('active', l.dataset.panel === panelId));
+        panels.forEach((p) => p.classList.toggle('active', p.id === panelId));
+      }
+      links.forEach((link) => {
+        link.addEventListener('click', () => {
+          activate(link.dataset.panel);
+          history.replaceState(null, '', `#${link.dataset.panel}`);
+        });
+      });
+      const hash = location.hash.slice(1);
+      if (hash && document.getElementById(hash)) activate(hash);
+      initParticipantDashboard();
+    });
+  </script>
+</body>
+
+</html>

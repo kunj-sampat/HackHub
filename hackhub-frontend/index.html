@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HackHub — Unified Live Hackathon Index</title>
+  <meta name="description" content="Live index of hackathons across Unstop, Devfolio, Devnovate, Devpost, and MLH. Automatically refreshed every 5 hours.">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230a0b0e'><rect x='3' y='13' width='4' height='8' rx='1.2'/><rect x='10' y='8' width='4' height='13' rx='1.2'/><rect x='17' y='3' width='4' height='18' rx='1.2'/></svg>">
+</head>
+<body data-page="home">
+
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="nav-brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>
+      </span>
+      <span>HackHub</span>
+    </a>
+
+    <nav class="nav-links" id="nav-links">
+      <a href="/index.html" class="nav-link active">Home</a>
+      <a href="/hackathons.html" class="nav-link">Explore</a>
+      <a href="/calendar.html" class="nav-link">Calendar</a>
+      <a href="/bookmarks.html" class="nav-link">Bookmarks</a>
+      <a href="/certificates.html" class="nav-link">Certificates</a>
+    </nav>
+
+    <div class="nav-actions" id="nav-actions"></div>
+
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- HERO + LIVE INDEX MONITOR -->
+  <section class="hero-section">
+    <div class="hero-dot-matrix" aria-hidden="true"></div>
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-kicker">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="13" height="13"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            <span>5 platforms · Indexed · Refreshed every 5 hours</span>
+          </div>
+          <h1 class="hero-title">
+            Every active hackathon in India and globally, <span class="hero-title-muted">in one index.</span>
+          </h1>
+          <p class="hero-subtitle">
+            Stop checking five tabs for upcoming events. HackHub aggregates live hackathons from Unstop, Devfolio, Devnovate, Devpost, and MLH, deduplicates listings, and keeps deadlines updated automatically.
+          </p>
+
+          <form class="hero-search-form" id="hero-search-form">
+            <div class="hero-search-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              <input type="text" id="hero-search-input" class="hero-search-input" placeholder="Search hackathons, platforms, or skills..." autocomplete="off">
+            </div>
+            <button type="submit" class="hero-search-btn">Search &rarr;</button>
+          </form>
+
+          <div class="hero-quick-links">
+            <span>Quick filters:</span>
+            <a href="/hackathons.html?region=india" class="hero-quick-chip active">India Only</a>
+            <a href="/hackathons.html?region=global" class="hero-quick-chip">Global</a>
+            <a href="/hackathons.html?status=closing-soon" class="hero-quick-chip">Closing Soon</a>
+            <a href="/hackathons.html?category=ai-ml" class="hero-quick-chip">AI &amp; ML</a>
+          </div>
+        </div>
+
+        <aside class="index-panel" aria-label="Live Index Monitor">
+          <div class="index-panel-head">
+            <div class="index-panel-title">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>
+              <span>Live Index Monitor</span>
+            </div>
+            <button id="manual-sync-btn" class="refresh-pill-btn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+              Refresh
+            </button>
+          </div>
+
+          <div class="index-metrics">
+            <div class="index-metric">
+              <div class="index-metric-top">
+                <div class="index-metric-val" id="stat-total-active">—</div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16" style="color:var(--amber)"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+              </div>
+              <div class="index-metric-lbl">Active Events</div>
+            </div>
+            <div class="index-metric">
+              <div class="index-metric-top">
+                <div class="index-metric-val" id="stat-india-count">—</div>
+                <svg viewBox="0 0 24 18" width="18" height="13" style="border-radius:2px"><rect width="24" height="6" fill="#FF9933"/><rect y="6" width="24" height="6" fill="#FFFFFF"/><rect y="12" width="24" height="6" fill="#138808"/><circle cx="12" cy="9" r="2" fill="none" stroke="#000080" stroke-width="0.9"/></svg>
+              </div>
+              <div class="index-metric-lbl">India Sources</div>
+            </div>
+            <div class="index-metric">
+              <div class="index-metric-top">
+                <div class="index-metric-val" id="stat-global-count">—</div>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16" style="color:#38bdf8"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
+              </div>
+              <div class="index-metric-lbl">Global Sources</div>
+            </div>
+          </div>
+
+          <div class="source-status-list" id="source-status-list">
+            <div class="source-status-row"><span class="source-row-left">Loading sources...</span></div>
+          </div>
+
+          <div class="index-panel-foot">
+            <span id="sync-last-time">Auto-refresh every 5h</span>
+            <a href="/hackathons.html" style="color:var(--text-primary);font-weight:700">Browse all &rarr;</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 CONNECTED PLATFORMS -->
+  <section class="section-sm">
+    <div class="container">
+      <div class="section-head" style="margin-bottom:1.25rem">
+        <div>
+          <span class="section-kicker">Connected Platforms</span>
+          <h2 class="t-h2">3 Indian + 2 Global Hackathon Feeds</h2>
+        </div>
+        <a href="/hackathons.html" class="btn btn-outline btn-sm btn-pill">Filter by source &rarr;</a>
+      </div>
+
+      <div class="sources-strip">
+        <a href="/hackathons.html?source=unstop" class="source-tile">
+          <div class="source-tile-top">
+            <span class="source-region-tag">
+              <svg viewBox="0 0 24 18" width="14" height="10" style="border-radius:1.5px"><rect width="24" height="6" fill="#FF9933"/><rect y="6" width="24" height="6" fill="#FFFFFF"/><rect y="12" width="24" height="6" fill="#138808"/></svg>
+              India
+            </span>
+            <span class="source-active-count"><span class="source-dot" style="background:var(--signal)"></span><span data-source-count="unstop">—</span></span>
+          </div>
+          <div class="source-tile-bottom">
+            <div class="source-tile-brand">
+              <span class="source-logo-badge" style="background:#1d4ed8;color:#fff;font-weight:800;font-size:0.78rem">un</span>
+              <div style="min-width:0">
+                <div class="source-tile-name">Unstop</div>
+                <div class="source-tile-meta">Campus &amp; corporate hackathons</div>
+              </div>
+            </div>
+            <span class="source-arrow-circle">&rarr;</span>
+          </div>
+        </a>
+
+        <a href="/hackathons.html?source=devfolio" class="source-tile">
+          <div class="source-tile-top">
+            <span class="source-region-tag">
+              <svg viewBox="0 0 24 18" width="14" height="10" style="border-radius:1.5px"><rect width="24" height="6" fill="#FF9933"/><rect y="6" width="24" height="6" fill="#FFFFFF"/><rect y="12" width="24" height="6" fill="#138808"/></svg>
+              India
+            </span>
+            <span class="source-active-count"><span class="source-dot" style="background:var(--signal)"></span><span data-source-count="devfolio">—</span></span>
+          </div>
+          <div class="source-tile-bottom">
+            <div class="source-tile-brand">
+              <span class="source-logo-badge" style="background:#059669;color:#fff">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M5 4h7a7 7 0 0 1 0 14H5V4Zm4 3.5v7h3a3.5 3.5 0 0 0 0-7H9Z"/></svg>
+              </span>
+              <div style="min-width:0">
+                <div class="source-tile-name">Devfolio</div>
+                <div class="source-tile-meta">Build. Compete. Grow.</div>
+              </div>
+            </div>
+            <span class="source-arrow-circle">&rarr;</span>
+          </div>
+        </a>
+
+        <a href="/hackathons.html?source=devnovate" class="source-tile">
+          <div class="source-tile-top">
+            <span class="source-region-tag">
+              <svg viewBox="0 0 24 18" width="14" height="10" style="border-radius:1.5px"><rect width="24" height="6" fill="#FF9933"/><rect y="6" width="24" height="6" fill="#FFFFFF"/><rect y="12" width="24" height="6" fill="#138808"/></svg>
+              India
+            </span>
+            <span class="source-active-count"><span class="source-dot" style="background:var(--signal)"></span><span data-source-count="devnovate">—</span></span>
+          </div>
+          <div class="source-tile-bottom">
+            <div class="source-tile-brand">
+              <span class="source-logo-badge" style="background:#ea580c;color:#fff">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" width="16" height="16"><path d="M4 17a8 8 0 0 1 16 0"/></svg>
+              </span>
+              <div style="min-width:0">
+                <div class="source-tile-name">Devnovate</div>
+                <div class="source-tile-meta">Hack. Innovate. Inspire.</div>
+              </div>
+            </div>
+            <span class="source-arrow-circle">&rarr;</span>
+          </div>
+        </a>
+
+        <a href="/hackathons.html?source=devpost" class="source-tile">
+          <div class="source-tile-top">
+            <span class="source-region-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+              Global
+            </span>
+            <span class="source-active-count"><span class="source-dot" style="background:var(--signal)"></span><span data-source-count="devpost">—</span></span>
+          </div>
+          <div class="source-tile-bottom">
+            <div class="source-tile-brand">
+              <span class="source-logo-badge" style="background:#0f766e;color:#fff">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><polygon points="6,3 17,3 21,12 17,21 6,21 3,12"/></svg>
+              </span>
+              <div style="min-width:0">
+                <div class="source-tile-name">Devpost</div>
+                <div class="source-tile-meta">For developers, by developers.</div>
+              </div>
+            </div>
+            <span class="source-arrow-circle">&rarr;</span>
+          </div>
+        </a>
+
+        <a href="/hackathons.html?source=mlh" class="source-tile">
+          <div class="source-tile-top">
+            <span class="source-region-tag">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/></svg>
+              Global
+            </span>
+            <span class="source-active-count"><span class="source-dot" style="background:var(--signal)"></span><span data-source-count="mlh">—</span></span>
+          </div>
+          <div class="source-tile-bottom">
+            <div class="source-tile-brand">
+              <span class="source-logo-badge" style="background:#dc2626;color:#fff;font-weight:800;font-size:0.68rem;letter-spacing:-0.02em">MLH</span>
+              <div style="min-width:0">
+                <div class="source-tile-name">MLH</div>
+                <div class="source-tile-meta">Major League Hacking</div>
+              </div>
+            </div>
+            <span class="source-arrow-circle">&rarr;</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIVE HACKATHONS FEED -->
+  <section class="section section-surface" id="live-feed">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Live Directory</span>
+          <h2 class="section-title">Open &amp; Upcoming Hackathons</h2>
+          <p class="section-sub">Click Apply on any card to register directly on the publishing platform, or open Details to view timelines and track your submission.</p>
+        </div>
+
+        <div class="tab-bar" id="home-feed-tabs">
+          <button class="tab-btn active" data-tab="featured" type="button">Featured</button>
+          <button class="tab-btn" data-tab="closing" type="button">Closing Soon</button>
+          <button class="tab-btn" data-tab="india" type="button">India</button>
+          <button class="tab-btn" data-tab="global" type="button">Global</button>
+        </div>
+      </div>
+
+      <div class="cards-grid" id="featured-hackathons">
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+        <div class="skeleton skeleton-card"></div>
+      </div>
+
+      <div style="margin-top:2rem;display:flex;justify-content:center">
+        <a href="/hackathons.html" class="btn btn-primary btn-lg btn-pill">
+          Explore Full Index &rarr;
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRACKS DIRECTORY -->
+  <section class="section" id="categories">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">Tracks &amp; Domains</span>
+          <h2 class="section-title">Browse by Problem Space</h2>
+        </div>
+      </div>
+      <div class="categories-grid" id="categories-grid"></div>
+    </div>
+  </section>
+
+  <!-- HOW AGGREGATION WORKS -->
+  <section class="section section-surface" id="architecture">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker">How HackHub Works</span>
+          <h2 class="section-title">Built for builders</h2>
+          <p class="section-sub">No manual organizer forms or stale listings. Hackathons are pulled directly from the platforms where they launch.</p>
+        </div>
+      </div>
+
+      <div class="pillars-grid">
+        <div class="pillar-card">
+          <div class="pillar-num">01 / AGGREGATION</div>
+          <div class="pillar-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg>
+          </div>
+          <h3 class="pillar-title">5 Live Sources, One Schema</h3>
+          <p class="pillar-desc">Unstop, Devfolio, and Devnovate cover India's campus and developer circuits; Devpost and MLH cover international and hybrid seasons.</p>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-num">02 / 5-HOUR SYNC</div>
+          <div class="pillar-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+          </div>
+          <h3 class="pillar-title">Automated 5-Hour Refresh</h3>
+          <p class="pillar-desc">A background scheduler polls all five platforms every 5 hours, inserts newly published hackathons, updates deadlines, and closes expired events.</p>
+        </div>
+
+        <div class="pillar-card">
+          <div class="pillar-num">03 / WORKSPACE</div>
+          <div class="pillar-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          </div>
+          <h3 class="pillar-title">Calendar, Bookmarks &amp; Archive</h3>
+          <p class="pillar-desc">Bookmark events across platforms, inspect start dates and deadlines on a unified calendar, log team submissions, and store certificates.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <a href="/index.html" class="nav-brand">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>
+          </span>
+          <span>HackHub</span>
+        </a>
+        <p class="footer-brand-desc">
+          Unified hackathon discovery index aggregating live events from Unstop, Devfolio, Devnovate, Devpost, and Major League Hacking every 5 hours.
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Indian Feeds</div>
+        <div class="footer-links">
+          <a href="/hackathons.html?source=unstop">Unstop Hackathons</a>
+          <a href="/hackathons.html?source=devfolio">Devfolio Hackathons</a>
+          <a href="/hackathons.html?source=devnovate">Devnovate Events</a>
+          <a href="/hackathons.html?region=india">All India Events</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Global + India Feeds</div>
+        <div class="footer-links">
+          <a href="/hackathons.html?source=devpost">Devpost Challenges</a>
+          <a href="/hackathons.html?source=mlh">MLH 2027 Season</a>
+          <a href="/hackathons.html?region=global">All Global Events</a>
+          <a href="/hackathons.html?status=closing-soon">Closing Soon</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Builder Tools</div>
+        <div class="footer-links">
+          <a href="/calendar.html">Event Calendar</a>
+          <a href="/bookmarks.html">Saved Bookmarks</a>
+          <a href="/certificates.html">Certificates Archive</a>
+          <a href="/participant-dashboard.html">Participant Workspace</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>&copy; 2026 HackHub. Live 5-source hackathon aggregator.</span>
+      <span class="mono">Sync interval: 5h</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-container"></div>
+<script src="/js/utils.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

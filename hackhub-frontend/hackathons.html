@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Explore Hackathons — HackHub</title>
+  <meta name="description" content="Search and filter live hackathons from Unstop, Devfolio, Devnovate, Devpost, and MLH.">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2309090b' stroke-width='2.4'><path d='M8 6L3 12l5 6M16 6l5 6-5 6M13.5 4l-3 16'/></svg>">
+</head>
+<body data-page="hackathons">
+
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="nav-brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>
+      </span>
+      <span>HackHub</span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a href="/index.html" class="nav-link">Home</a>
+      <a href="/hackathons.html" class="nav-link active">Explore</a>
+      <a href="/calendar.html" class="nav-link">Calendar</a>
+      <a href="/bookmarks.html" class="nav-link">Bookmarks</a>
+      <a href="/certificates.html" class="nav-link">Certificates</a>
+    </nav>
+    <div class="nav-actions" id="nav-actions"></div>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="page-header">
+  <div class="container">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+      <div>
+        <span class="section-kicker">Live Hackathon Directory</span>
+        <h1 class="t-h1">Explore All Hackathons</h1>
+        <p style="color:var(--text-secondary);font-size:0.9375rem;margin-top:0.3rem">
+          Aggregated from Unstop, Devfolio, Devnovate (India) and Devpost, MLH (Global).
+        </p>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap">
+        <span id="browse-sync-status" class="mono" style="font-size:0.75rem;color:var(--text-muted)">Refreshes every 5h</span>
+        <button id="browse-sync-btn" class="btn btn-outline btn-sm" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>
+          Sync Now
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="padding-top:2rem">
+  <div class="container">
+    <div class="browse-layout">
+      <!-- Sidebar Filters -->
+      <aside class="filter-sidebar" id="filter-sidebar">
+        <div class="filter-title">
+          <span>Filters</span>
+          <button id="clear-filters" class="btn btn-ghost btn-xs" type="button">Reset</button>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label">Region</div>
+          <div class="filter-chips">
+            <button class="filter-chip" data-group="region" data-value="india" type="button">India (3 sites)</button>
+            <button class="filter-chip" data-group="region" data-value="global" type="button">Global + India (2 sites)</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label">Source Platform</div>
+          <div class="filter-chips">
+            <button class="filter-chip" data-group="source" data-value="unstop" type="button">Unstop</button>
+            <button class="filter-chip" data-group="source" data-value="devfolio" type="button">Devfolio</button>
+            <button class="filter-chip" data-group="source" data-value="devnovate" type="button">Devnovate</button>
+            <button class="filter-chip" data-group="source" data-value="devpost" type="button">Devpost</button>
+            <button class="filter-chip" data-group="source" data-value="mlh" type="button">MLH</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label">Track / Category</div>
+          <div class="filter-chips">
+            <button class="filter-chip" data-group="category" data-value="ai-ml" type="button">AI &amp; ML</button>
+            <button class="filter-chip" data-group="category" data-value="web3" type="button">Web3</button>
+            <button class="filter-chip" data-group="category" data-value="fintech" type="button">FinTech</button>
+            <button class="filter-chip" data-group="category" data-value="healthtech" type="button">HealthTech</button>
+            <button class="filter-chip" data-group="category" data-value="edtech" type="button">EdTech</button>
+            <button class="filter-chip" data-group="category" data-value="climate" type="button">Climate</button>
+            <button class="filter-chip" data-group="category" data-value="gaming" type="button">Gaming</button>
+            <button class="filter-chip" data-group="category" data-value="cybersec" type="button">CyberSec</button>
+            <button class="filter-chip" data-group="category" data-value="iot" type="button">IoT</button>
+            <button class="filter-chip" data-group="category" data-value="social" type="button">Social</button>
+          </div>
+        </div>
+
+        <div class="filter-section">
+          <div class="filter-section-label">Format</div>
+          <div class="filter-chips">
+            <button class="filter-chip" data-group="mode" data-value="online" type="button">Online</button>
+            <button class="filter-chip" data-group="mode" data-value="offline" type="button">In-Person</button>
+            <button class="filter-chip" data-group="mode" data-value="hybrid" type="button">Hybrid</button>
+          </div>
+        </div>
+
+        <div class="filter-section" style="margin-bottom:0">
+          <div class="filter-section-label">Status</div>
+          <div class="filter-chips">
+            <button class="filter-chip" data-group="status" data-value="open" type="button">Open</button>
+            <button class="filter-chip" data-group="status" data-value="closing-soon" type="button">Closing Soon</button>
+            <button class="filter-chip" data-group="status" data-value="upcoming" type="button">Upcoming</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Directory -->
+      <div>
+        <div class="browse-header">
+          <div class="search-bar">
+            <span class="search-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            </span>
+            <input type="text" id="search-input" placeholder="Search by title, city, host, or topic..." autocomplete="off">
+          </div>
+          <button id="mobile-filter-btn" class="btn btn-outline btn-sm mobile-filter-btn" type="button">Filters</button>
+          <div class="view-toggle">
+            <button class="view-btn active" data-view="grid" type="button" title="Grid view" aria-label="Grid view">
+              <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M1 1h6v6H1zM9 1h6v6H9zM1 9h6v6H1zM9 9h6v6H9z"/></svg>
+            </button>
+            <button class="view-btn" data-view="list" type="button" title="List view" aria-label="List view">
+              <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M1 2h14v2H1zM1 7h14v2H1zM1 12h14v2H1z"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="results-bar">
+          <span id="results-count">Loading index...</span>
+          <div style="display:flex;align-items:center;gap:0.5rem">
+            <label for="sort-select" style="font-size:0.78rem;color:var(--text-muted)">Sort:</label>
+            <select class="sort-select" id="sort-select">
+              <option value="newest">Recently Synced</option>
+              <option value="deadline">Registration Deadline</option>
+              <option value="upcoming">Start Date</option>
+              <option value="popular">Most Registrations</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cards-grid card-stagger" id="hackathons-grid">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+
+        <div id="pagination"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer class="footer" style="padding:2rem 0">
+  <div class="container">
+    <div class="footer-bottom" style="padding-top:0">
+      <span>&copy; 2026 HackHub. Unified live hackathon index.</span>
+      <a href="/index.html" style="color:var(--text-primary);font-weight:600">Back to Home</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-container"></div>
+<script src="/js/utils.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+<script src="/js/hackathons.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    initHackathonsPage();
+  });
+</script>
+</body>
+</html>

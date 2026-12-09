@@ -1,0 +1,88 @@
+// ============================================================
+// HackHub — Express Server (Entry Point)
+// ============================================================
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const { initSchema, seedData, db } = require('./db');
+const { startScheduler } = require('./services/aggregator');
+
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// ============================================================
+// MIDDLEWARE
+// ============================================================
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Serve uploaded files
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// Serve frontend static files
+app.use(express.static(path.join(__dirname, '../hackhub-frontend')));
+
+// ============================================================
+// API ROUTES
+// ============================================================
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/hackathons', require('./routes/hackathons'));
+app.use('/api/applications', require('./routes/applications'));
+app.use('/api/bookmarks', require('./routes/bookmarks'));
+app.use('/api/certificates', require('./routes/certificates'));
+app.use('/api/reports', require('./routes/reports'));
+
+// Contact form route
+app.post('/api/contact', (req, res) => {
+  const { name, email, subject, body } = req.body;
+  if (!name || !email || !body) {
+    return res.status(400).json({ error: 'Name, email, and message are required.' });
+  }
+  db.prepare('INSERT INTO messages (name, email, subject, body) VALUES (?, ?, ?, ?)').run(
+    name,
+    email,
+    subject || 'No Subject',
+    body
+  );
+  res.json({ message: "Message received. We'll be in touch." });
+});
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '3.0.0' });
+});
+
+// Catch-all: serve frontend for any non-API route
+app.get('*', (req, res) => {
+  if (!req.path.startsWith('/api')) {
+    res.sendFile(path.join(__dirname, '../hackhub-frontend/index.html'));
+  }
+});
+
+// ============================================================
+// START SERVER
+// ============================================================
+async function start() {
+  try {
+    await initSchema();
+    await seedData();
+
+    app.listen(PORT, () => {
+      console.log('\nHackHub running on http://localhost:' + PORT);
+      console.log('API:       http://localhost:' + PORT + '/api');
+      console.log('Frontend:  http://localhost:' + PORT);
+      console.log('Sources:   Unstop, Devfolio, Devnovate (India) + Devpost, MLH (Global)');
+      console.log('Auto-sync: Every 5 hours');
+      console.log('Demo user: participant@hackhub.com / participant123\n');
+    });
+
+    await startScheduler();
+  } catch (err) {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  }
+}
+
+start();
