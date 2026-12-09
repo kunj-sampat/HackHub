@@ -102,6 +102,16 @@
     </aside>
 
     <main class="dash-main">
+      <!-- Mobile/Tablet Tab Switcher (visible <= 900px) -->
+      <div class="dash-mobile-tabs" id="dash-mobile-tabs">
+        <button class="dash-mobile-tab active" data-panel="overview" type="button">Overview</button>
+        <button class="dash-mobile-tab" data-panel="applications" type="button">Tracked</button>
+        <button class="dash-mobile-tab" data-panel="bookmarks" type="button">Saved</button>
+        <button class="dash-mobile-tab" data-panel="certificates" type="button">Certificates</button>
+        <button class="dash-mobile-tab" data-panel="reports" type="button">PDF Report</button>
+        <button class="dash-mobile-tab" data-panel="profile" type="button">Profile</button>
+      </div>
+
       <!-- OVERVIEW -->
       <div class="dash-panel active" id="overview">
         <div class="dash-welcome">
@@ -263,15 +273,17 @@
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const links = document.querySelectorAll('.sidebar-link[data-panel]');
+      const mobileTabs = document.querySelectorAll('.dash-mobile-tab[data-panel]');
       const panels = document.querySelectorAll('.dash-panel');
       function activate(panelId) {
         links.forEach((l) => l.classList.toggle('active', l.dataset.panel === panelId));
+        mobileTabs.forEach((t) => t.classList.toggle('active', t.dataset.panel === panelId));
         panels.forEach((p) => p.classList.toggle('active', p.id === panelId));
       }
-      links.forEach((link) => {
-        link.addEventListener('click', () => {
-          activate(link.dataset.panel);
-          history.replaceState(null, '', `#${link.dataset.panel}`);
+      [...links, ...mobileTabs].forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activate(btn.dataset.panel);
+          history.replaceState(null, '', `#${btn.dataset.panel}`);
         });
       });
       const hash = location.hash.slice(1);

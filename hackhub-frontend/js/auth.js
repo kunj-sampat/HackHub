@@ -103,6 +103,17 @@ const Auth = {
     }
 
     document.getElementById('theme-toggle')?.addEventListener('click', () => Utils.toggleTheme());
+
+    // Ensure mobile nav drawer always has Sign In / Dashboard access
+    const navLinks = document.getElementById('nav-links');
+    if (navLinks && !navLinks.querySelector('.nav-mobile-only')) {
+      if (user) {
+        navLinks.insertAdjacentHTML('beforeend', `<a href="/participant-dashboard.html" class="nav-link nav-mobile-only">Workspace</a>`);
+      } else {
+        navLinks.insertAdjacentHTML('beforeend', `<a href="/login.html" class="nav-link nav-mobile-only">Sign In</a>`);
+      }
+    }
+
     hydrateNavSyncPill();
   },
 };

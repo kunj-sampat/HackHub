@@ -1841,6 +1841,8 @@ h1, h2, h3, h4, h5, h6 { font-weight: 700; letter-spacing: -0.025em; line-height
 .items-center { align-items: center; }
 .justify-between { justify-content: space-between; }
 .col-span-all { grid-column: 1 / -1; }
+.dash-mobile-tabs { display: none; }
+.nav-mobile-only { display: none; }
 
 /* Quick Filter Strip & Compare Tray */
 .quick-filter-strip {
