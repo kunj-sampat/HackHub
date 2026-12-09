@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+
+# SQLite database & runtime WAL files
+*.db
+*.db-shm
+*.db-wal
+
+# User uploads
+hackhub-backend/uploads/
+
+# Editor & OS files
+.vscode/
+.DS_Store
+Thumbs.db
+npm-debug.log*
