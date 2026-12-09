@@ -1,148 +1,201 @@
+<div align="center">
+
 # HackHub
 
-**Unified Live Hackathon Index** — aggregating active and upcoming hackathons from **3 Indian platforms** (**Unstop**, **Devfolio**, **Devnovate**) and **2 global + Indian platforms** (**Devpost**, **Major League Hacking / MLH**) into a single searchable workspace with an automatic **5-hour refresh cycle**.
+**Unified Live Hackathon Index & Builder Workspace**
+
+Aggregating real-time hackathons across **Unstop, Devfolio, Devnovate (India)** and **Devpost, MLH (Global)** with an automated 5-hour sync engine, side-by-side comparison, and one-click calendar exports.
+
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-4.18-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-WAL%20Mode-003B57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![JWT Auth](https://img.shields.io/badge/Auth-JWT%20%2B%20bcrypt-2563EB?style=flat-square)](https://jwt.io/)
+[![Sync](https://img.shields.io/badge/Auto--Sync-Every%205h-16A34A?style=flat-square)](#architecture--data-flow)
+
+[Overview](#overview) · [Architecture](#architecture--data-flow) · [Engineering Decisions](#engineering-decisions) · [Features](#core-features) · [Quick Start](#quick-start) · [API](#api-reference) · [Roadmap](#roadmap)
+
+</div>
 
 ---
 
-## Key Features
+## Overview
 
-- **5-Source Live Aggregation (`5-Hour Auto-Sync`)**
-  - **India (3):** [Unstop](https://unstop.com/hackathons), [Devfolio](https://devfolio.co/hackathons), [Devnovate](https://devnovate.co)
-  - **Global + India (2):** [Devpost](https://devpost.com/hackathons), [Major League Hacking (MLH)](https://mlh.io/seasons/2027/events)
-  - Deduplicates listings by `(source_platform, external_id)`, updates timelines/deadlines, closes expired events, and logs every sync run in SQLite (`sync_logs`).
-  - Includes a **Live Index Monitor** on the home page with per-platform counts and a cooldown-protected manual **Refresh** trigger.
-- **Practical Quick Filters & Deep Search**
-  - Filter by **Region** (`India`, `Global`), **Source Platform**, **Track/Category** (AI/ML, Web3, FinTech, HealthTech, EdTech, Climate, Gaming, CyberSec, IoT, Social Impact), **Format** (`Online`, `In-Person`, `Hybrid`), **Status** (`Open`, `Closing Soon`, `Upcoming`), and combinable **Quick Filters**:
-    - **Free Only** (`is_free = 1`)
-    - **Cash Prizes** (monetary prize pools in `₹` / `$` / cash awards)
-    - **Solo Friendly** (`team_min <= 1`)
-- **Side-by-Side Hackathon Compare Tray**
-  - Select up to **3 hackathons** across pages using the compare toggle on any card or details page, then open a side-by-side comparison modal covering platform, region, status, registration deadline, dates, prize pool, entry fee, team size, format, location, and registrations.
-- **One-Click Google Calendar & `.ics` Export**
-  - Add any hackathon directly to **Google Calendar** with pre-filled event dates, prize pool, deadline, and official link, or download an RFC 5545 **`.ics` calendar invite** (including a 1-day-before deadline reminder alarm).
-- **Unified Event Calendar**
-  - Monthly calendar view displaying start dates and registration deadlines across all 5 sources with region filtering and a day-by-day event drawer.
-- **Participant Workspace**
-  - JWT-authenticated builder accounts (`participant`) with saved bookmarks, personal application tracking (`applied` → `submitted` → `completed`), certificate uploads (images & PDFs), profile settings, and **PDF Activity Report** export via `pdfkit`.
-- **Dual Theme Support**
-  - Defaults to **Royal Obsidian Dark Mode** (`#0a0b0e`) with a one-click toggle to **Warm Cream & Peach Light Mode** (`#faf8f5`).
+Developers looking for hackathons constantly jump between regional Indian portals and international challenge platforms—missing deadlines, duplicating searches, and manually tracking team submissions in spreadsheets.
+
+**HackHub** solves this by indexing **5 major hackathon platforms** into a single normalized schema, refreshing every **5 hours** in the background, and giving builders practical tools to filter, compare, schedule, and track events from discovery to certificate archive.
+
+| Region | Platform | Coverage | Ingestion Strategy |
+| --- | --- | --- | --- |
+| **India** | **Unstop** | Campus, corporate & national hackathons | Public search JSON API (open + upcoming) |
+| **India** | **Devfolio** | Builder, Web3 & AI product sprints | Search API (`application_open` + `upcoming`) |
+| **India** | **Devnovate** | Student & developer community events | Public REST events feed |
+| **Global + India** | **Devpost** | International & partner-sponsored challenges | Public paginated hackathons JSON API |
+| **Global + India** | **MLH** | Official 2027 season events (NA, EU & India) | Official `.md` season schedule + HTML media parser |
+
+---
+
+## Architecture & Data Flow
+
+```mermaid
+flowchart LR
+  subgraph Sources["5 Upstream Platforms"]
+    U["Unstop (IN)"]
+    DF["Devfolio (IN)"]
+    DN["Devnovate (IN)"]
+    DP["Devpost (Global)"]
+    MLH["MLH (Global)"]
+  end
+
+  subgraph Engine["Ingestion & Sync Service (services/aggregator.js)"]
+    F["Parallel Fetchers<br/>(Promise.allSettled + 15s timeout)"]
+    N["Schema Normalizer<br/>(Dates, Mode, Prizes, Categories)"]
+    S["5-Hour Scheduler<br/>+ Cooldown-Protected Manual Sync"]
+  end
+
+  subgraph Storage["Persistence (SQLite WAL)"]
+    DB[("hackhub.db<br/>hackathons · sync_logs · users<br/>applications · bookmarks · certificates")]
+  end
+
+  subgraph App["Express Server + Web Client (Single Service)"]
+    API["REST API (/api/*)<br/>JWT Auth · Multer · PDFKit"]
+    UI["Frontend Workspace<br/>Explore · Compare · Calendar · Dashboard"]
+    ICS["Client Exports<br/>Google Calendar + RFC 5545 .ics"]
+  end
+
+  U & DF & DN & DP & MLH --> F --> N --> DB
+  S --> F
+  DB <--> API <--> UI
+  UI --> ICS
+```
+
+---
+
+## Engineering Decisions
+
+Key architectural trade-offs made to keep the system resilient, fast, and easy to deploy:
+
+- **Fault-Tolerant Aggregation (`Promise.allSettled` + Timeouts):** Each upstream source runs in parallel with a `15s` `AbortSignal.timeout`. If one external site experiences downtime or rate limiting, the remaining sources still commit cleanly and the sync status is recorded as `partial` in `sync_logs`.
+- **Idempotent Upserts & Automatic Expiration:** Listings use a composite `UNIQUE(source_platform, external_id)` constraint so 5-hour refreshes update registration counts and deadlines in place without creating duplicates, while past events are automatically marked `closed`.
+- **Zero-OAuth Calendar Integration:** Instead of requiring Google OAuth tokens or extra API quotas, HackHub generates pre-filled Google Calendar template URLs and RFC 5545 `.ics` files (with a 1-day-before `VALARM` deadline reminder) directly in the browser.
+- **Cross-Origin Media Resilience:** Upstream assets that enforce `Cross-Origin-Resource-Policy: same-origin` (blocking localhost/third-party embedding) are detected during normalization and mapped to domain-matched fallback imagery to guarantee zero broken thumbnails.
+- **Single-Process Serving:** Express serves both `/api/*` endpoints and static frontend assets from one process, eliminating CORS friction in development and simplifying single-container/single-service deployment.
+
+---
+
+## Core Features
+
+### Discovery, Filtering & Comparison
+- **Live Index Monitor:** Real-time dashboard widget displaying active event totals, India vs. Global split, per-platform live counts, last sync timestamp, and a manual refresh trigger (60s cooldown).
+- **Multi-Faceted Filtering:** Filter across **Region**, **Source Platform**, **Track** (AI/ML, Web3, FinTech, HealthTech, EdTech, Climate, Gaming, CyberSec, IoT, Social Impact), **Format** (Online, In-Person, Hybrid), and **Status** (`open`, `closing-soon`, `upcoming`).
+- **Practical Quick Filters:** Combinable boolean toggles for **Free Only** (`is_free = 1`), **Cash Prizes** (monetary `₹` / `$` / cash awards), and **Solo Friendly** (`team_min <= 1`).
+- **Side-by-Side Compare Tray:** Pin up to **3 hackathons** across paginated results into a persistent floating tray (`sessionStorage`) and compare platform, deadlines, dates, prize pool, entry fee, team size, location, and registration counts in a single matrix.
+
+### Scheduling & Builder Workspace
+- **One-Click Google Calendar & `.ics` Export:** Available on every hackathon card, event dossier, comparison table, and calendar day drawer.
+- **Unified Monthly Calendar:** Interactive calendar tracking both event start dates and registration deadlines across all 5 sources, with region switching and a day-detail panel.
+- **Builder Dashboard:** JWT-authenticated workspace (`bcryptjs` + 7-day tokens) for saving bookmarks, tracking application stages (`applied` → `submitted` → `completed`), uploading certificate images/PDFs (`multer`), and exporting a formatted **PDF Activity Report** (`pdfkit`).
+- **Dual Theme System:** Defaults to **Royal Obsidian Dark Mode** with a one-click toggle to **Warm Cream & Peach Light Mode** using pure inline SVG icons.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
+| Layer | Technologies |
 | --- | --- |
-| **Backend** | Node.js, Express (`^4.18.2`), JWT (`jsonwebtoken`), `bcryptjs`, `express-validator`, `multer`, `pdfkit` |
-| **Database** | SQLite (`sqlite3` with WAL mode & foreign keys enabled) |
-| **Frontend** | Vanilla HTML5, CSS3 (custom design system + responsive grid), Vanilla ES6+ JavaScript, inline SVG icons |
-| **Aggregation** | Native Node `fetch` against live public JSON/Markdown/HTML endpoints with 15s request timeouts & 5-hour scheduler |
+| **Runtime & Server** | Node.js (v18+), Express `4.18`, CORS, `dotenv` |
+| **Database** | SQLite (`sqlite3`) with WAL journaling & foreign-key constraints |
+| **Auth & Security** | JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, `express-validator` |
+| **Files & Reports** | `multer` (certificate uploads up to 10 MB), `pdfkit` (PDF activity reports) |
+| **Frontend** | Vanilla HTML5, CSS3 (custom token system, dark/light themes), ES6+ JavaScript, inline SVGs |
+
+---
+
+## Quick Start
+
+### Prerequisites
+- **Node.js `>= 18.0`** (uses built-in `fetch` and `AbortSignal.timeout`)
+- **npm**
+
+### 1. Clone & Install
+```bash
+git clone https://github.com/kunj-sampat/HackHub.git
+cd HackHub/hackhub-backend
+npm install
+```
+
+### 2. Configure Environment
+Create `hackhub-backend/.env` (or verify existing values):
+```env
+PORT=3001
+JWT_SECRET=replace_with_a_strong_random_secret
+NODE_ENV=development
+```
+
+### 3. Run the Application
+```bash
+npm start
+```
+Open **`http://localhost:3001`**. On startup, the server initializes `hackhub.db`, seeds the demo builder account, runs an initial 5-source sync if cached data is older than 5 hours, and schedules automatic refreshes every 5 hours.
+
+**Demo Builder Credentials:**
+- **Email:** `participant@hackhub.com`
+- **Password:** `participant123`
+
+---
+
+## API Reference
+
+<details>
+<summary><strong>Click to expand all REST endpoints</strong></summary>
+
+| Method | Endpoint | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Server health & version check |
+| `GET` | `/api/hackathons` | Public | Query hackathons (`search`, `region`, `source`, `category`, `mode`, `status`, `free`, `cash`, `solo`, `ids`, `sort`, `page`, `limit`) |
+| `GET` | `/api/hackathons/stats` | Public | Live active totals, India/Global split & registration sum |
+| `GET` | `/api/hackathons/sync-status` | Public | Last sync status, timestamp, 5h interval & per-source counts |
+| `POST` | `/api/hackathons/sync` | Public | Trigger manual 5-source refresh (60s cooldown) |
+| `GET` | `/api/hackathons/:id` | Public | Single hackathon detail by `id` or `slug` |
+| `POST` | `/api/auth/register` | Public | Register a participant account |
+| `POST` | `/api/auth/login` | Public | Authenticate and receive a 7-day JWT |
+| `GET` / `PUT` | `/api/auth/me`, `/api/auth/profile` | JWT | Fetch or update builder profile |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/applications` | JWT | Personal hackathon application tracker |
+| `GET` / `POST` / `DELETE` | `/api/bookmarks` | JWT | Manage saved hackathons |
+| `GET` / `POST` / `DELETE` | `/api/certificates` | JWT | Upload & manage certificate files |
+| `GET` | `/api/reports/participant` | JWT | Generate & download PDF activity report |
+
+</details>
 
 ---
 
 ## Project Structure
 
 ```text
-hackhub/
+HackHub/
 ├── hackhub-backend/
-│   ├── middleware/
-│   │   └── auth.js                # JWT verification middleware
-│   ├── routes/
-│   │   ├── auth.js                # Register, login, profile (/api/auth)
-│   │   ├── hackathons.js          # Aggregated listing, filters, stats, sync (/api/hackathons)
-│   │   ├── applications.js        # Personal application tracker (/api/applications)
-│   │   ├── bookmarks.js           # Saved hackathons (/api/bookmarks)
-│   │   ├── certificates.js        # Certificate upload & management (/api/certificates)
-│   │   └── reports.js             # PDF activity report export (/api/reports)
-│   ├── services/
-│   │   └── aggregator.js          # 5-source fetcher, normalizer, upsert & 5h scheduler
-│   ├── uploads/certificates/      # Uploaded certificate files
-│   ├── db.js                      # SQLite schema, migration & participant seed
-│   ├── server.js                  # Express entry point (serves API + frontend)
-│   ├── package.json
-│   └── .env
+│   ├── middleware/auth.js         # Bearer JWT verification
+│   ├── routes/                    # auth, hackathons, applications, bookmarks, certificates, reports
+│   ├── services/aggregator.js     # 5-source fetchers, normalizer, upsert & 5h scheduler
+│   ├── uploads/certificates/      # Uploaded certificate storage
+│   ├── db.js                      # SQLite schema, migrations & demo participant seed
+│   └── server.js                  # Express app entry point (API + static frontend)
 └── hackhub-frontend/
-    ├── css/
-    │   ├── styles.css             # Dark/Light theme tokens & component styles
-    │   ├── animations.css         # Subtle motion & loading skeletons
-    │   └── responsive.css         # Tablet & mobile breakpoints
-    ├── js/
-    │   ├── utils.js               # SVG Icons, CalendarExport (Google + .ics), theme, toast/modal
-    │   ├── api.js                 # Centralized API client
-    │   ├── auth.js                # Session management & navbar hydration
-    │   ├── main.js                # Home page, shared card builder & CompareTray
-    │   ├── hackathons.js          # Explore filters & Hackathon Details page
-    │   ├── calendar.js            # Calendar, Bookmarks & Certificates pages
-    │   └── dashboard.js           # Participant workspace & PDF download
-    ├── index.html                 # Landing page & Live Index Monitor
-    ├── hackathons.html            # Browse & filter directory
-    ├── hackathon-details.html     # Event dossier, Google Cal/.ics export & tracker
-    ├── calendar.html              # Monthly hackathon & deadline calendar
-    ├── bookmarks.html             # Saved hackathons
-    ├── certificates.html          # Certificates & participation timeline
-    ├── participant-dashboard.html # Personal builder dashboard
-    ├── login.html                 # Participant sign-in
-    └── register.html              # Participant registration
+    ├── css/                       # styles.css, animations.css, responsive.css
+    ├── js/                        # utils.js (Icons + CalendarExport), api.js, auth.js, main.js, hackathons.js, calendar.js, dashboard.js
+    └── *.html                     # index, hackathons, hackathon-details, calendar, bookmarks, certificates, participant-dashboard, login, register
 ```
 
 ---
 
-## Getting Started
+## Deployment & Roadmap
 
-### Prerequisites
-- **Node.js** `v18+` (uses built-in `fetch` and `AbortSignal.timeout`)
-- **npm**
+### Deploying to Production
+- **Environment:** Set `NODE_ENV=production` and a strong random `JWT_SECRET`.
+- **Persistence:** Because HackHub stores data in `hackhub-backend/hackhub.db` and `hackhub-backend/uploads/certificates/`, attach a persistent disk/volume on **Railway**, **Render**, or **Fly.io**, or migrate `db.js` to **Turso (libSQL)** / **PostgreSQL** for ephemeral environments.
+- **Start Command:** `cd hackhub-backend && npm start`
 
-### 1. Install Dependencies
-```bash
-cd hackhub-backend
-npm install
-```
-
-### 2. Configure Environment Variables
-Create or verify `hackhub-backend/.env`:
-```env
-PORT=3001
-JWT_SECRET=your_secure_random_jwt_secret
-NODE_ENV=development
-```
-
-### 3. Start the Server
-```bash
-npm start
-```
-The Express server serves both the REST API (`/api/*`) and all frontend static pages on **`http://localhost:3001`**.
-
-On first boot, HackHub initializes the SQLite database (`hackhub.db`), seeds a demo participant account, and triggers an initial sync across all 5 platforms. Subsequent refreshes run automatically every **5 hours**.
-
-**Demo Participant Account:**
-- **Email:** `participant@hackhub.com`
-- **Password:** `participant123`
-
----
-
-## API Overview
-
-| Method | Endpoint | Auth | Description |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | Health check & server version |
-| `GET` | `/api/hackathons` | Public | Filterable, paginated hackathons (`search`, `region`, `source`, `category`, `mode`, `status`, `free`, `cash`, `solo`, `ids`, `sort`, `page`, `limit`) |
-| `GET` | `/api/hackathons/stats` | Public | Live active counts (total, India vs Global, registrations) |
-| `GET` | `/api/hackathons/sync-status` | Public | Latest sync timestamp, interval (`5h`), and per-source active counts |
-| `POST` | `/api/hackathons/sync` | Public | Manual 5-source refresh (60-second cooldown) |
-| `GET` | `/api/hackathons/:id` | Public | Single hackathon detail by `id` or `slug` |
-| `POST` | `/api/auth/register` | Public | Register a participant account |
-| `POST` | `/api/auth/login` | Public | Sign in and receive JWT |
-| `GET` / `PUT` | `/api/auth/me`, `/api/auth/profile` | JWT | Fetch or update builder profile |
-| `GET` / `POST` / `PATCH` / `DELETE` | `/api/applications` | JWT | Personal hackathon application tracker |
-| `GET` / `POST` / `DELETE` | `/api/bookmarks` | JWT | Saved hackathons |
-| `GET` / `POST` / `DELETE` | `/api/certificates` | JWT | Upload & manage certificates |
-| `GET` | `/api/reports/participant` | JWT | Download participant PDF activity report |
-
----
-
-## Deployment Notes
-
-1. **Set a strong `JWT_SECRET`** and `NODE_ENV=production` in your hosting provider's environment variables.
-2. **Persist SQLite & Uploads:** Because HackHub writes to `hackhub-backend/hackhub.db` and `hackhub-backend/uploads/certificates/`, mount a persistent volume when deploying on platforms like **Railway**, **Render (with Persistent Disk)**, or **Fly.io** so user accounts, bookmarks, and uploaded certificates persist across redeploys.
-3. **Single-Service Hosting:** Since [server.js](hackhub-backend/server.js) serves both the API and `../hackhub-frontend`, you only need to deploy one Node.js web service (`cd hackhub-backend && npm start`).
+### Roadmap
+- [ ] Automated API & parser regression suite (`Supertest` + fixture snapshots)
+- [ ] GitHub Actions CI workflow for linting, syntax checks, and smoke tests
+- [ ] Optional Postgres / Turso storage adapter for zero-volume serverless deploys
+- [ ] Scheduled email/webhook deadline alerts for bookmarked hackathons
