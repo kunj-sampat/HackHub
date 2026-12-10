@@ -97,6 +97,7 @@ const API = {
   // Auth / Profile
   async getProfile()                   { return this.get('/auth/me'); },
   async updateProfile(data)            { return this.put('/auth/profile', data); },
+  async changePassword(data)           { return this.put('/auth/password', data); },
 
   // PDF Report
   reportParticipantUrl() {

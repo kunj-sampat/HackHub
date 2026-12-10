@@ -224,11 +224,14 @@ function renderCertificates(certs) {
   if (!certs.length) {
     html += `<div class="empty-state"><div class="empty-icon">${Icons.award}</div><div class="empty-title">No certificates yet</div><div class="empty-desc">Upload certificates you earn across hackathons.</div></div>`;
   } else {
-    html += `<div class="cert-grid">${certs.map((c) => `
+    html += `<div class="cert-grid">${certs.map((c) => {
+      const fileSrc = c.file_url || c.image_url;
+      const isPdf = (c.image_url || '').toLowerCase().endsWith('.pdf');
+      return `
       <div class="cert-card">
         <div class="cert-thumb">
-          ${c.image_url && !c.image_url.endsWith('.pdf')
-            ? `<img src="${Utils.sanitize(c.image_url)}" alt="${Utils.sanitize(c.title)}">`
+          ${fileSrc && !isPdf
+            ? `<img src="${Utils.sanitize(fileSrc)}" alt="${Utils.sanitize(c.title)}">`
             : `<div style="color:var(--text-muted)">${Icons.award}</div>`}
         </div>
         <div class="cert-body">
@@ -236,11 +239,12 @@ function renderCertificates(certs) {
           ${c.achievement ? `<span class="badge badge-green">${Utils.sanitize(c.achievement)}</span>` : ''}
           <div class="cert-meta">${Utils.formatDate(c.issued_date)} · ${Utils.sanitize(c.credential_id)}</div>
           <div style="display:flex;gap:0.4rem;margin-top:0.75rem">
-            ${c.image_url ? `<a href="${Utils.sanitize(c.image_url)}" target="_blank" class="btn btn-outline btn-xs">View</a>` : ''}
+            ${fileSrc ? `<a href="${Utils.sanitize(fileSrc)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">View</a>` : ''}
             <button class="btn btn-danger btn-xs" onclick="deleteCert(${c.id})">Delete</button>
           </div>
         </div>
-      </div>`).join('')}</div>`;
+      </div>`;
+    }).join('')}</div>`;
   }
 
   el.innerHTML = html;
@@ -295,7 +299,28 @@ async function loadParticipantProfile() {
         </div>
         <div class="form-group"><label class="form-label">Bio</label><textarea id="prof-bio" class="form-textarea">${Utils.sanitize(u.bio || '')}</textarea></div>
         <button type="submit" class="btn btn-primary btn-sm">Save Changes</button>
-      </form>`;
+      </form>
+      <div style="border-top:1px solid var(--border-subtle);margin-top:1.75rem;padding-top:1.5rem">
+        <h4 style="font-size:0.95rem;font-weight:700;margin-bottom:0.85rem">Security &amp; Password</h4>
+        <form id="password-form">
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label" for="pw-current">Current Password</label><input type="password" id="pw-current" class="form-input" required autocomplete="current-password"></div>
+            <div class="form-group"><label class="form-label" for="pw-next">New Password</label><input type="password" id="pw-next" class="form-input" placeholder="Min 8 chars, letters + numbers" required autocomplete="new-password"></div>
+          </div>
+          <button type="submit" class="btn btn-outline btn-sm">Update Password</button>
+        </form>
+      </div>`;
+
+    document.getElementById('password-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const currentPassword = document.getElementById('pw-current').value;
+      const newPassword = document.getElementById('pw-next').value;
+      try {
+        await API.changePassword({ currentPassword, newPassword });
+        document.getElementById('password-form').reset();
+        Toast.success('Password updated.');
+      } catch {}
+    });
 
     document.getElementById('profile-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();

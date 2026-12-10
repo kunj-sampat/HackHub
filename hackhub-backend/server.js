@@ -6,9 +6,11 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const { body, validationResult } = require('express-validator');
 const { initSchema, seedData, run, isPostgres } = require('./db');
 const { startScheduler } = require('./services/aggregator');
-const { apiLimiter } = require('./middleware/rateLimit');
+const { authenticateToken } = require('./middleware/auth');
+const { apiLimiter, contactLimiter } = require('./middleware/rateLimit');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -43,10 +45,7 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Serve uploaded files (with short cache)
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '1d' }));
-
-// Serve frontend static files
+// Static frontend files (uploads are served privately through /api/certificates/:id/file)
 const staticMaxAge = process.env.NODE_ENV === 'production' ? '1h' : 0;
 app.use(express.static(path.join(__dirname, '../hackhub-frontend'), { maxAge: staticMaxAge }));
 
@@ -54,6 +53,9 @@ app.use(express.static(path.join(__dirname, '../hackhub-frontend'), { maxAge: st
 // API ROUTES
 // ============================================================
 app.use('/api', apiLimiter);
+app.use('/api/users', authenticateToken, (_req, res) => {
+  return res.status(403).json({ error: "Access denied: you cannot view or access other users' accounts." });
+});
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/hackathons', require('./routes/hackathons'));
 app.use('/api/applications', require('./routes/applications'));
@@ -61,28 +63,53 @@ app.use('/api/bookmarks', require('./routes/bookmarks'));
 app.use('/api/certificates', require('./routes/certificates'));
 app.use('/api/reports', require('./routes/reports'));
 
-// Contact form route
-app.post('/api/contact', async (req, res) => {
-  const { name, email, subject, body } = req.body;
-  if (!name || !email || !body) {
-    return res.status(400).json({ error: 'Name, email, and message are required.' });
+// Contact form route (validated & rate-limited)
+app.post(
+  '/api/contact',
+  contactLimiter,
+  [
+    body('name').trim().isLength({ min: 1, max: 80 }).withMessage('Name is required (max 80 chars).'),
+    body('email').trim().isEmail().withMessage('Valid email is required.'),
+    body('subject').optional({ values: 'falsy' }).trim().isLength({ max: 120 }).withMessage('Subject too long.'),
+    body('body').trim().isLength({ min: 5, max: 2000 }).withMessage('Message must be between 5 and 2000 characters.'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ error: errors.array()[0].msg });
+    }
+    const { name, email, subject, body: msgBody } = req.body;
+    try {
+      await run('INSERT INTO messages (name, email, subject, body) VALUES (?, ?, ?, ?)', [
+        name.trim(),
+        email.trim().toLowerCase(),
+        subject ? subject.trim() : 'No Subject',
+        msgBody.trim(),
+      ]);
+      res.json({ message: "Message received. We'll be in touch." });
+    } catch {
+      res.status(500).json({ error: 'Failed to save message.' });
+    }
   }
-  try {
-    await run('INSERT INTO messages (name, email, subject, body) VALUES (?, ?, ?, ?)', [
-      name,
-      email,
-      subject || 'No Subject',
-      body,
-    ]);
-    res.json({ message: "Message received. We'll be in touch." });
-  } catch {
-    res.status(500).json({ error: 'Failed to save message.' });
-  }
-});
+);
 
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '3.0.0' });
+});
+
+// Safe API error handler (prevents leaking stack traces or CORS internals)
+app.use('/api', (err, _req, res, _next) => {
+  if (err && err.message === 'Origin not allowed by CORS') {
+    return res.status(403).json({ error: 'Cross-origin request denied.' });
+  }
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Malformed JSON payload.' });
+  }
+  if (err && err.message && err.message.includes('Only JPG')) {
+    return res.status(400).json({ error: err.message });
+  }
+  return res.status(500).json({ error: 'Unexpected server error.' });
 });
 
 // Catch-all: serve frontend for any non-API route

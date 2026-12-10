@@ -81,4 +81,11 @@ const apiLimiter = createRateLimiter({
   message: 'Rate limit exceeded. Please slow down and try again shortly.',
 });
 
-module.exports = { createRateLimiter, loginLimiter, registerLimiter, apiLimiter };
+const contactLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,
+  keyGenerator: (req) => `contact:${req.ip || req.socket?.remoteAddress || 'unknown'}`,
+  message: 'Too many contact messages sent. Please try again later.',
+});
+
+module.exports = { createRateLimiter, loginLimiter, registerLimiter, apiLimiter, contactLimiter };

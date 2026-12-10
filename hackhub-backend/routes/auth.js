@@ -28,9 +28,15 @@ router.post(
   '/register',
   registerLimiter,
   [
-    body('name').trim().notEmpty().withMessage('Name is required.'),
+    body('name').trim().isLength({ min: 1, max: 80 }).withMessage('Name must be between 1 and 80 characters.'),
     body('email').trim().isEmail().withMessage('Valid email required.'),
-    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters.'),
+    body('password')
+      .isLength({ min: 8, max: 128 })
+      .withMessage('Password must be at least 8 characters.')
+      .matches(/^(?=.*[A-Za-z])(?=.*\d).+$/)
+      .withMessage('Password must include at least one letter and one number.'),
+    body('college').optional({ values: 'falsy' }).trim().isLength({ max: 120 }).withMessage('College name too long.'),
+    body('bio').optional({ values: 'falsy' }).trim().isLength({ max: 500 }).withMessage('Bio must be under 500 characters.'),
   ],
   async (req, res) => {
     const errors = validationResult(req);
@@ -93,6 +99,10 @@ router.post(
   }
 );
 
+router.get('/users/:id', authenticateToken, (_req, res) => {
+  return res.status(403).json({ error: "Access denied: you cannot view another user's account." });
+});
+
 router.get('/me', authenticateToken, async (req, res) => {
   const user = await get(
     'SELECT id,name,email,role,avatar_url,bio,college,company,github,linkedin,created_at FROM users WHERE id=?',
@@ -102,18 +112,82 @@ router.get('/me', authenticateToken, async (req, res) => {
   res.json({ user });
 });
 
-router.put('/profile', authenticateToken, async (req, res) => {
-  const { name, bio, college, company, github, linkedin } = req.body;
-  await run(
-    `UPDATE users SET name=COALESCE(?,name), bio=COALESCE(?,bio), college=COALESCE(?,college),
-     company=COALESCE(?,company), github=COALESCE(?,github), linkedin=COALESCE(?,linkedin) WHERE id=?`,
-    [name || null, bio || null, college || null, company || null, github || null, linkedin || null, req.user.id]
-  );
-  const updated = await get(
-    'SELECT id,name,email,role,avatar_url,bio,college,company,github,linkedin FROM users WHERE id=?',
-    [req.user.id]
-  );
-  res.json({ user: updated, token: signToken(updated) });
-});
+function sanitizeSocialField(val) {
+  if (!val) return null;
+  const s = String(val).trim().slice(0, 140);
+  if (/^(javascript|data|vbscript):/i.test(s) || /[<>]/.test(s)) {
+    return { invalid: true };
+  }
+  return { value: s };
+}
+
+router.put(
+  '/profile',
+  authenticateToken,
+  [
+    body('name').optional({ values: 'falsy' }).trim().isLength({ min: 1, max: 80 }).withMessage('Name must be 1–80 characters.'),
+    body('bio').optional({ values: 'falsy' }).trim().isLength({ max: 500 }).withMessage('Bio must be under 500 characters.'),
+    body('college').optional({ values: 'falsy' }).trim().isLength({ max: 120 }).withMessage('College must be under 120 characters.'),
+    body('company').optional({ values: 'falsy' }).trim().isLength({ max: 120 }).withMessage('Company must be under 120 characters.'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg });
+
+    const { name, bio, college, company, github, linkedin } = req.body;
+    const gh = sanitizeSocialField(github);
+    const li = sanitizeSocialField(linkedin);
+    if (gh?.invalid || li?.invalid) {
+      return res.status(400).json({ error: 'Invalid GitHub or LinkedIn handle/URL.' });
+    }
+
+    await run(
+      `UPDATE users SET name=COALESCE(?,name), bio=COALESCE(?,bio), college=COALESCE(?,college),
+       company=COALESCE(?,company), github=COALESCE(?,github), linkedin=COALESCE(?,linkedin) WHERE id=?`,
+      [name?.trim() || null, bio ?? null, college ?? null, company ?? null, gh?.value ?? null, li?.value ?? null, req.user.id]
+    );
+    const updated = await get(
+      'SELECT id,name,email,role,avatar_url,bio,college,company,github,linkedin FROM users WHERE id=?',
+      [req.user.id]
+    );
+    res.json({ user: updated, token: signToken(updated) });
+  }
+);
+
+router.put(
+  '/password',
+  authenticateToken,
+  [
+    body('currentPassword').notEmpty().withMessage('Current password is required.'),
+    body('newPassword')
+      .isLength({ min: 8, max: 128 })
+      .withMessage('New password must be at least 8 characters.')
+      .matches(/^(?=.*[A-Za-z])(?=.*\d).+$/)
+      .withMessage('New password must include at least one letter and one number.'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ error: errors.array()[0].msg });
+
+    const { currentPassword, newPassword } = req.body;
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ error: 'New password must differ from current password.' });
+    }
+
+    try {
+      const user = await get('SELECT id, password_hash FROM users WHERE id=?', [req.user.id]);
+      if (!user) return res.status(404).json({ error: 'User not found.' });
+
+      const valid = await bcrypt.compare(currentPassword, user.password_hash);
+      if (!valid) return res.status(401).json({ error: 'Current password is incorrect.' });
+
+      const nextHash = await bcrypt.hash(newPassword, 10);
+      await run('UPDATE users SET password_hash=? WHERE id=?', [nextHash, req.user.id]);
+      res.json({ message: 'Password updated successfully.' });
+    } catch {
+      res.status(500).json({ error: 'Failed to update password.' });
+    }
+  }
+);
 
 module.exports = router;

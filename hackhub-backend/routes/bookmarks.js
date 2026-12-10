@@ -3,7 +3,7 @@
 // ============================================================
 const express = require('express');
 const { run, get, all } = require('../db');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticateToken, parsePositiveInt } = require('../middleware/auth');
 const router = express.Router();
 
 function parseJSON(str, fallback = []) {
@@ -49,14 +49,14 @@ router.get('/ids', authenticateToken, async (req, res) => {
 });
 
 router.post('/', authenticateToken, async (req, res) => {
-  const { hackathon_id } = req.body;
-  if (!hackathon_id) return res.status(400).json({ error: 'hackathon_id required.' });
+  const hackathonId = parsePositiveInt(req.body?.hackathon_id);
+  if (!hackathonId) return res.status(400).json({ error: 'Valid hackathon_id required.' });
   try {
-    const hack = await get('SELECT id FROM hackathons WHERE id=?', [hackathon_id]);
+    const hack = await get('SELECT id FROM hackathons WHERE id=?', [hackathonId]);
     if (!hack) return res.status(404).json({ error: 'Hackathon not found.' });
-    const exists = await get('SELECT id FROM bookmarks WHERE user_id=? AND hackathon_id=?', [req.user.id, hackathon_id]);
+    const exists = await get('SELECT id FROM bookmarks WHERE user_id=? AND hackathon_id=?', [req.user.id, hackathonId]);
     if (exists) return res.status(409).json({ error: 'Already bookmarked.' });
-    await run('INSERT INTO bookmarks (user_id,hackathon_id) VALUES (?,?)', [req.user.id, hackathon_id]);
+    await run('INSERT INTO bookmarks (user_id,hackathon_id) VALUES (?,?)', [req.user.id, hackathonId]);
     res.status(201).json({ message: 'Bookmarked.' });
   } catch {
     res.status(500).json({ error: 'Failed.' });
@@ -64,8 +64,10 @@ router.post('/', authenticateToken, async (req, res) => {
 });
 
 router.delete('/:hackathonId', authenticateToken, async (req, res) => {
+  const hackathonId = parsePositiveInt(req.params.hackathonId);
+  if (!hackathonId) return res.status(400).json({ error: 'Invalid hackathon ID.' });
   try {
-    await run('DELETE FROM bookmarks WHERE user_id=? AND hackathon_id=?', [req.user.id, req.params.hackathonId]);
+    await run('DELETE FROM bookmarks WHERE user_id=? AND hackathon_id=?', [req.user.id, hackathonId]);
     res.json({ message: 'Removed.' });
   } catch {
     res.status(500).json({ error: 'Failed.' });

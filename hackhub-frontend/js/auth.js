@@ -31,12 +31,37 @@ const Auth = {
     if (redirect) window.location.href = '/index.html';
   },
 
+  guardAccountUrl() {
+    const user = this.getUser();
+    if (!user) return true;
+    const params = new URLSearchParams(window.location.search);
+    const suspectKeys = ['user', 'uid', 'id', 'userId', 'user_id', 'participant', 'participant_id', 'account', 'accountId'];
+    let tampered = false;
+    for (const key of suspectKeys) {
+      if (params.has(key)) {
+        const val = String(params.get(key) || '').trim();
+        if (val && val !== String(user.id)) tampered = true;
+        params.delete(key);
+      }
+    }
+    if (tampered) {
+      const qs = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+      if (typeof Toast !== 'undefined') {
+        Toast.error("Access denied: you can only view your own account.");
+      }
+      return false;
+    }
+    return true;
+  },
+
   requireAuth() {
     const user = this.getUser();
     if (!user) {
       window.location.href = '/login.html';
       return false;
     }
+    this.guardAccountUrl();
     return true;
   },
 
@@ -200,6 +225,13 @@ async function initRegisterPage() {
     const college = form.querySelector('#college')?.value.trim() || '';
 
     if (errorEl) { errorEl.textContent = ''; errorEl.classList.remove('show'); }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      if (errorEl) {
+        errorEl.textContent = 'Password must be at least 8 characters and include letters and numbers.';
+        errorEl.classList.add('show');
+      }
+      return;
+    }
     if (password !== confirm) {
       if (errorEl) { errorEl.textContent = 'Passwords do not match.'; errorEl.classList.add('show'); }
       return;

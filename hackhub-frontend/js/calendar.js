@@ -171,6 +171,7 @@ async function initBookmarksPage() {
       </div>`;
     return;
   }
+  Auth.guardAccountUrl();
 
   async function render() {
     container.innerHTML = Array(3).fill('<div class="skeleton skeleton-card"></div>').join('');
@@ -222,6 +223,7 @@ async function initCertificatesPage() {
     if (timeline) timeline.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted)">Sign in to view your tracked participation timeline.</p>';
     return;
   }
+  Auth.guardAccountUrl();
 
   try {
     const [certRes, appRes] = await Promise.all([
@@ -245,20 +247,24 @@ async function initCertificatesPage() {
           <a href="/participant-dashboard.html#certificates" class="btn btn-primary btn-sm">Upload in Dashboard</a>
         </div>`;
     } else {
-      container.innerHTML = certs.map((c) => `
+      container.innerHTML = certs.map((c) => {
+        const fileSrc = c.file_url || c.image_url;
+        const isPdf = (c.image_url || '').toLowerCase().endsWith('.pdf');
+        return `
         <div class="cert-card">
           <div class="cert-thumb">
-            ${c.image_url && !c.image_url.endsWith('.pdf')
-              ? `<img src="${Utils.sanitize(c.image_url)}" alt="${Utils.sanitize(c.title)}">`
+            ${fileSrc && !isPdf
+              ? `<img src="${Utils.sanitize(fileSrc)}" alt="${Utils.sanitize(c.title)}">`
               : `<div style="color:var(--text-muted)">${Icons.award}</div>`}
           </div>
           <div class="cert-body">
             <div class="cert-title">${Utils.sanitize(c.title)}</div>
             ${c.achievement ? `<span class="badge badge-green">${Utils.sanitize(c.achievement)}</span>` : ''}
             <div class="cert-meta">Issued ${Utils.formatDate(c.issued_date)} · ${Utils.sanitize(c.credential_id)}</div>
-            ${c.image_url ? `<a href="${Utils.sanitize(c.image_url)}" target="_blank" class="btn btn-outline btn-xs" style="margin-top:0.75rem">View File ${Icons.externalLink}</a>` : ''}
+            ${fileSrc ? `<a href="${Utils.sanitize(fileSrc)}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs" style="margin-top:0.75rem">View File ${Icons.externalLink}</a>` : ''}
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
     if (timeline) {
