@@ -108,6 +108,7 @@
   .mobile-filter-btn { display: inline-flex !important; }
 
   .details-layout { grid-template-columns: 1fr; gap: 1.25rem; }
+  .details-sidebar,
   .details-sidebar-card { position: static; }
   .details-hero { height: 230px; }
 

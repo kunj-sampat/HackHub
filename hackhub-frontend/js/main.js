@@ -188,7 +188,6 @@ function buildHackathonCard(h, bookmarkIds = []) {
 
   const isBookmarked = bookmarkIds.includes(hid);
   const isCompared = CompareTray.has(hid);
-  const deadline = Utils.deadlineLabel(h.reg_deadline);
   const tags = (h.tags || []).slice(0, 3);
   const fallbackImg = 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?w=900&h=450&fit=crop';
   const regionBadge = h.source_region === 'india'
@@ -245,11 +244,8 @@ function buildHackathonCard(h, bookmarkIds = []) {
       </div>
 
       <div class="hack-card-footer">
-        <span class="deadline-label ${deadline.urgent ? 'urgent' : ''}">
-          ${Icons.clock} ${Utils.sanitize(deadline.text)}
-        </span>
         <div class="card-actions">
-          <a href="${Utils.sanitize(CalendarExport.googleUrl(h))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs" title="Add to Google Calendar" aria-label="Add to Google Calendar">
+          <a href="${Utils.sanitize(CalendarExport.googleUrl(h))}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs card-cal-btn" title="Add to Google Calendar" aria-label="Add to Google Calendar">
             ${Icons.calendarPlus}
           </a>
           <a href="/hackathon-details.html?id=${hid}" class="btn btn-outline btn-xs">Details</a>

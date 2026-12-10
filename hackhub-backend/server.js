@@ -5,6 +5,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const { initSchema, seedData, run, isPostgres } = require('./db');
 const { startScheduler } = require('./services/aggregator');
 const { apiLimiter } = require('./middleware/rateLimit');
@@ -16,7 +17,29 @@ app.set('trust proxy', 1);
 // ============================================================
 // MIDDLEWARE
 // ============================================================
-app.use(cors());
+app.disable('x-powered-by');
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+  })
+);
+
+const allowedOrigins = (process.env.ALLOWED_ORIGIN || '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin not allowed by CORS'));
+    },
+  })
+);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
@@ -74,6 +97,9 @@ app.get('*', (req, res) => {
 // ============================================================
 async function start() {
   try {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'replace_with_a_strong_random_secret') {
+      throw new Error('JWT_SECRET must be set to a strong secret before starting HackHub.');
+    }
     await initSchema();
     await seedData();
 

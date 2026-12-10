@@ -303,6 +303,10 @@ function renderDetails(h, isBookmarked, isTracked) {
     const el = document.getElementById(fid);
     if (el) el.textContent = val;
   });
+  const prizeRow = document.getElementById('meta-prize-row');
+  if (prizeRow) {
+    prizeRow.classList.toggle('details-meta-row--stacked', (fields['meta-prize'] || '').length > 38);
+  }
 
   // External Apply CTA + Calendar & Compare Actions
   const extBtn = document.getElementById('details-external-apply');

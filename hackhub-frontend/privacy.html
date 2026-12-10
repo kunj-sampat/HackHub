@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — HackHub</title>
+  <meta name="description" content="HackHub Privacy Policy: what account and workspace data we collect, how it is protected, and your data rights.">
+  <meta property="og:title" content="Privacy Policy — HackHub">
+  <meta property="og:description" content="How HackHub collects, stores, and protects builder account data across its hackathon discovery platform.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+</head>
+<body data-page="privacy">
+
+<header class="navbar">
+  <div class="navbar-inner">
+    <a href="/index.html" class="nav-brand">
+      <span class="brand-mark"><img src="/assets/favicon.png" alt="HackHub" class="brand-logo-img"></span>
+      <span>HackHub</span>
+    </a>
+    <nav class="nav-links" id="nav-links">
+      <a href="/index.html" class="nav-link">Home</a>
+      <a href="/hackathons.html" class="nav-link">Explore</a>
+      <a href="/calendar.html" class="nav-link">Calendar</a>
+      <a href="/bookmarks.html" class="nav-link">Bookmarks</a>
+      <a href="/certificates.html" class="nav-link">Certificates</a>
+    </nav>
+    <div class="nav-actions" id="nav-actions"></div>
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<div class="page-header">
+  <div class="container">
+    <div class="hero-kicker" style="margin-bottom:0.85rem">Legal &amp; Data Protection</div>
+    <h1>Privacy Policy</h1>
+    <p>Effective Date: December 10, 2026 &middot; How HackHub collects, stores, and safeguards your data.</p>
+  </div>
+</div>
+
+<main class="section" style="padding-top:2.25rem">
+  <div class="container">
+    <div class="legal-wrap">
+      <div class="legal-toc">
+        <a href="#overview" class="tag">1. Overview</a>
+        <a href="#collection" class="tag">2. Data Collected</a>
+        <a href="#storage" class="tag">3. Storage &amp; Browser Data</a>
+        <a href="#usage" class="tag">4. How We Use Data</a>
+        <a href="#third-party" class="tag">5. External Links</a>
+        <a href="#rights" class="tag">6. Your Rights &amp; Deletion</a>
+        <a href="#security" class="tag">7. Security</a>
+      </div>
+
+      <article class="details-section legal-card">
+        <section id="overview" class="legal-section">
+          <h2>1. Overview</h2>
+          <p>HackHub is an independent live hackathon discovery index and personal builder workspace. This Privacy Policy explains what limited information is collected when you browse hackathons or create a builder account, how it is stored, and the control you have over it.</p>
+          <p>You can browse live listings, filter events, compare hackathons, and export calendar files (<code>.ics</code> / Google Calendar links) without creating an account.</p>
+        </section>
+
+        <section id="collection" class="legal-section">
+          <h2>2. Information We Collect</h2>
+          <ul>
+            <li><strong>Account Registration Data:</strong> When you create an account, we store your full name, normalized email address, optional college or organization name, and a salted cryptographic password hash (bcrypt). We never store plaintext passwords.</li>
+            <li><strong>Personal Workspace Activity:</strong> Bookmarked hackathons, tracked application entries (optional team name, project title, and notes), and participation summary exports you choose to save inside your account.</li>
+            <li><strong>Contact &amp; Support Submissions:</strong> Name, email address, subject, and message content submitted through our contact endpoint.</li>
+            <li><strong>Abuse-Prevention Telemetry:</strong> Request rate-limiting counters in temporary server memory (IP-scoped) to protect login, signup, and API routes against automated abuse.</li>
+          </ul>
+        </section>
+
+        <section id="storage" class="legal-section">
+          <h2>3. Database &amp; Local Browser Storage</h2>
+          <p>Account and workspace records are stored in a managed PostgreSQL database (Neon Serverless Postgres over TLS) for hosted deployments.</p>
+          <p>In your browser, HackHub uses <code>localStorage</code> strictly for essential functionality:</p>
+          <ul>
+            <li><strong>Authentication Session:</strong> Signed JWT access token (7-day expiration) and cached user display profile.</li>
+            <li><strong>UI Preferences:</strong> Dark/light theme selection and selected event IDs in your Compare Tray.</li>
+          </ul>
+          <p>HackHub does <strong>not</strong> run third-party advertising trackers, behavioral profiling pixels, or data-broker scripts.</p>
+        </section>
+
+        <section id="usage" class="legal-section">
+          <h2>4. How We Use Your Data</h2>
+          <ul>
+            <li>To authenticate your workspace session and sync your saved bookmarks and tracked applications across devices.</li>
+            <li>To generate downloadable PDF participation summaries at your explicit request.</li>
+            <li>To prevent spam, brute-force login attempts, and unauthorized API abuse.</li>
+          </ul>
+          <p><strong>We never sell, rent, or trade your personal email or profile data to third parties.</strong></p>
+        </section>
+
+        <section id="third-party" class="legal-section">
+          <h2>5. External Platform Links &amp; Third-Party Services</h2>
+          <p>Hackathon registration buttons, event banners, and calendar links direct you to third-party platforms (such as Unstop, Devfolio, Devnovate, Devpost, Major League Hacking, or Google Calendar). Once you leave HackHub, your interaction is governed by that platform's own privacy policy and terms.</p>
+        </section>
+
+        <section id="rights" class="legal-section">
+          <h2>6. Your Rights &amp; Data Deletion</h2>
+          <p>You may update your profile details or delete tracked applications and bookmarks directly from your <a href="/participant-dashboard.html" class="auth-link">Participant Workspace</a> at any time.</p>
+          <p>To request permanent deletion of your account and all associated database records, contact the site maintainer using the takedown/support channel listed in our <a href="/terms.html#takedown" class="auth-link">Terms of Service</a> from your registered email address.</p>
+        </section>
+
+        <section id="security" class="legal-section">
+          <h2>7. Security Measures</h2>
+          <p>HackHub uses HTTPS/TLS transport encryption in production, salted bcrypt password hashing, JWT authentication, parameterized SQL queries, rate-limited authentication endpoints, and standard HTTP security headers.</p>
+        </section>
+
+        <section class="legal-section" style="margin-bottom:0">
+          <h2>8. Policy Updates</h2>
+          <p>We may update this Privacy Policy as HackHub evolves. Material changes will update the effective date at the top of this page. Also review our <a href="/terms.html" class="auth-link">Terms of Service</a>.</p>
+        </section>
+      </article>
+    </div>
+  </div>
+</main>
+
+<footer class="footer" style="padding:2rem 0">
+  <div class="container">
+    <div class="footer-bottom" style="padding-top:0">
+      <span>&copy; 2026 HackHub. Unified live hackathon index.</span>
+      <span class="footer-legal-links"><a href="/privacy.html">Privacy Policy</a> &middot; <a href="/terms.html">Terms of Service</a></span>
+      <span class="footer-credit">Built with <span class="footer-heart" aria-label="love">&hearts;</span> &amp; lots of coffee by <a href="#" class="footer-author-link">Kunj Sampat</a></span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast-container"></div>
+<script src="/js/utils.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/main.js"></script>
+</body>
+</html>

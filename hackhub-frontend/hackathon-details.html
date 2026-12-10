@@ -85,24 +85,24 @@
         </div>
       </div>
 
-      <aside>
+      <aside class="details-sidebar">
         <div class="details-sidebar-card">
-          <div style="display:flex;flex-direction:column;gap:0.55rem;margin-bottom:1.15rem">
+          <div class="details-action-stack">
             <a id="details-external-apply" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-full btn-lg">
               Register on Official Site
             </a>
-            <div style="display:flex;gap:0.5rem">
-              <button id="details-track" class="btn btn-outline btn-full btn-sm" type="button">Track Application</button>
-              <button id="details-bookmark" class="btn btn-outline btn-sm" type="button" style="flex-shrink:0">Save</button>
+            <div class="details-action-row">
+              <button id="details-track" class="btn btn-outline btn-sm" type="button">Track Application</button>
+              <button id="details-bookmark" class="btn btn-outline btn-sm" type="button">Save</button>
             </div>
-            <div style="display:flex;gap:0.5rem">
-              <a id="details-gcal" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-full btn-xs">Add to Google Calendar</a>
-              <button id="details-ics" class="btn btn-outline btn-xs" type="button" style="flex-shrink:0">Download .ics</button>
-              <button id="details-compare" class="btn btn-outline btn-xs" type="button" style="flex-shrink:0">Compare</button>
+            <div class="details-utility-row">
+              <a id="details-gcal" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">Google Calendar</a>
+              <button id="details-ics" class="btn btn-outline btn-xs" type="button">.ics</button>
+              <button id="details-compare" class="btn btn-outline btn-xs" type="button">Compare</button>
             </div>
           </div>
 
-          <div style="border-top:1px solid var(--border-subtle);padding-top:0.5rem">
+          <div class="details-meta-list">
             <div class="details-meta-row">
               <span class="details-meta-label">Source</span>
               <span class="details-meta-value" id="meta-source">—</span>
@@ -123,7 +123,7 @@
               <span class="details-meta-label">Team Size</span>
               <span class="details-meta-value" id="meta-team">—</span>
             </div>
-            <div class="details-meta-row">
+            <div class="details-meta-row" id="meta-prize-row">
               <span class="details-meta-label">Prize Pool</span>
               <span class="details-meta-value" id="meta-prize">—</span>
             </div>
@@ -134,9 +134,9 @@
           </div>
         </div>
 
-        <div class="details-section" style="padding:1.15rem">
-          <div class="filter-section-label" style="margin-bottom:0.7rem">Share Event</div>
-          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+        <div class="details-section details-share-card">
+          <div class="filter-section-label details-share-label">Share Event</div>
+          <div class="details-share-actions">
             <button class="btn btn-outline btn-xs" type="button" onclick="navigator.clipboard.writeText(window.location.href);Toast.success('Link copied.')">Copy Link</button>
             <a id="share-twitter" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">Post on X</a>
             <a id="share-linkedin" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-xs">LinkedIn</a>
@@ -180,6 +180,7 @@
   <div class="container">
     <div class="footer-bottom" style="padding-top:0">
       <span>&copy; 2026 HackHub. Unified live hackathon index.</span>
+      <span class="footer-legal-links"><a href="/privacy.html">Privacy Policy</a> &middot; <a href="/terms.html">Terms of Service</a></span>
       <span class="footer-credit">Built with <span class="footer-heart" aria-label="love">&hearts;</span> &amp; lots of coffee by <a href="#" class="footer-author-link">Kunj Sampat</a></span>
       <a href="/index.html" style="color:var(--text-primary);font-weight:600">Back to Home</a>
     </div>
