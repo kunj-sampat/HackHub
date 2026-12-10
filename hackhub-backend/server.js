@@ -5,7 +5,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const express = require('express');
 const cors = require('cors');
-const { initSchema, seedData, db } = require('./db');
+const { initSchema, seedData, run, isPostgres } = require('./db');
 const { startScheduler } = require('./services/aggregator');
 const { apiLimiter } = require('./middleware/rateLimit');
 
@@ -39,18 +39,22 @@ app.use('/api/certificates', require('./routes/certificates'));
 app.use('/api/reports', require('./routes/reports'));
 
 // Contact form route
-app.post('/api/contact', (req, res) => {
+app.post('/api/contact', async (req, res) => {
   const { name, email, subject, body } = req.body;
   if (!name || !email || !body) {
     return res.status(400).json({ error: 'Name, email, and message are required.' });
   }
-  db.prepare('INSERT INTO messages (name, email, subject, body) VALUES (?, ?, ?, ?)').run(
-    name,
-    email,
-    subject || 'No Subject',
-    body
-  );
-  res.json({ message: "Message received. We'll be in touch." });
+  try {
+    await run('INSERT INTO messages (name, email, subject, body) VALUES (?, ?, ?, ?)', [
+      name,
+      email,
+      subject || 'No Subject',
+      body,
+    ]);
+    res.json({ message: "Message received. We'll be in touch." });
+  } catch {
+    res.status(500).json({ error: 'Failed to save message.' });
+  }
 });
 
 // Health check
@@ -77,6 +81,7 @@ async function start() {
       console.log('\nHackHub running on http://localhost:' + PORT);
       console.log('API:       http://localhost:' + PORT + '/api');
       console.log('Frontend:  http://localhost:' + PORT);
+      console.log('Database:  ' + (isPostgres ? 'Neon PostgreSQL (DATABASE_URL)' : 'Local SQLite (hackhub.db)'));
       console.log('Sources:   Unstop, Devfolio, Devnovate (India) + Devpost, MLH (Global)');
       console.log('Auto-sync: Every 5 hours');
       console.log('Demo user: participant@hackhub.com / participant123\n');

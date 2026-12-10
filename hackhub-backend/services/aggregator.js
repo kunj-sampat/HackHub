@@ -796,8 +796,8 @@ async function upsertHackathons(items) {
         added++;
       }
     } catch (err) {
-      // Handle rare slug collision gracefully
-      if (String(err.message).includes('UNIQUE constraint failed: hackathons.slug')) {
+      // Handle rare slug collision gracefully (SQLite + PostgreSQL)
+      if (String(err.message).includes('hackathons.slug') || String(err.message).includes('hackathons_slug_key')) {
         h.slug = `${h.slug}-${Math.floor(Math.random() * 10000)}`;
         try {
           await run(
@@ -920,7 +920,7 @@ async function getSyncStatus() {
 
   const [latest, counts] = await Promise.all([
     get(`SELECT finished_at, started_at, status, total_fetched, new_added, updated_count, sources_json FROM sync_logs ORDER BY id DESC LIMIT 1`),
-    all(`SELECT source_platform, source_label, source_region, COUNT(*) as count FROM hackathons WHERE status != 'closed' GROUP BY source_platform`),
+    all(`SELECT source_platform, source_label, source_region, COUNT(*) as count FROM hackathons WHERE status != 'closed' GROUP BY source_platform, source_label, source_region`),
   ]);
 
   let sources = {};
@@ -933,12 +933,12 @@ async function getSyncStatus() {
     intervalHours: 5,
     lastSyncAt: latest?.finished_at || latest?.started_at || null,
     lastStatus: latest?.status || 'never',
-    totalFetched: latest?.total_fetched || 0,
-    newAdded: latest?.new_added || 0,
-    updatedCount: latest?.updated_count || 0,
+    totalFetched: Number(latest?.total_fetched || 0),
+    newAdded: Number(latest?.new_added || 0),
+    updatedCount: Number(latest?.updated_count || 0),
     nextSyncAt,
     sources,
-    activeBySource: counts,
+    activeBySource: counts.map((c) => ({ ...c, count: Number(c.count || 0) })),
     platforms: SOURCES_META,
   };
 
@@ -955,7 +955,7 @@ async function startScheduler() {
   const lastSyncMs = lastLog?.finished_at ? new Date(lastLog.finished_at).getTime() : 0;
   const ageMs = Date.now() - lastSyncMs;
 
-  if (!countRow?.c || ageMs >= SYNC_INTERVAL_MS) {
+  if (!Number(countRow?.c) || ageMs >= SYNC_INTERVAL_MS) {
     // Run initial sync without blocking server startup
     syncAllSources('startup').catch((err) => console.error('[Aggregator] Startup sync error:', err));
   } else {

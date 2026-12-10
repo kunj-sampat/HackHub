@@ -67,11 +67,11 @@ router.get('/stats', async (req, res) => {
     const [agg, syncStatus] = await Promise.all([
       get(`
         SELECT
-          COUNT(*) AS totalHackathons,
-          COALESCE(SUM(CASE WHEN status IN ('open', 'closing-soon') THEN 1 ELSE 0 END), 0) AS activeHackathons,
-          COALESCE(SUM(CASE WHEN source_region = 'india' THEN 1 ELSE 0 END), 0) AS indiaHackathons,
-          COALESCE(SUM(CASE WHEN source_region = 'global' THEN 1 ELSE 0 END), 0) AS globalHackathons,
-          COALESCE(SUM(participant_count), 0) AS totalRegistrations
+          COUNT(*) AS "totalHackathons",
+          COALESCE(SUM(CASE WHEN status IN ('open', 'closing-soon') THEN 1 ELSE 0 END), 0) AS "activeHackathons",
+          COALESCE(SUM(CASE WHEN source_region = 'india' THEN 1 ELSE 0 END), 0) AS "indiaHackathons",
+          COALESCE(SUM(CASE WHEN source_region = 'global' THEN 1 ELSE 0 END), 0) AS "globalHackathons",
+          COALESCE(SUM(participant_count), 0) AS "totalRegistrations"
         FROM hackathons
         WHERE status != 'closed'
       `),
@@ -79,11 +79,11 @@ router.get('/stats', async (req, res) => {
     ]);
 
     const payload = {
-      totalHackathons: agg?.totalHackathons || 0,
-      activeHackathons: agg?.activeHackathons || 0,
-      indiaHackathons: agg?.indiaHackathons || 0,
-      globalHackathons: agg?.globalHackathons || 0,
-      totalRegistrations: agg?.totalRegistrations || 0,
+      totalHackathons: Number(agg?.totalHackathons || 0),
+      activeHackathons: Number(agg?.activeHackathons || 0),
+      indiaHackathons: Number(agg?.indiaHackathons || 0),
+      globalHackathons: Number(agg?.globalHackathons || 0),
+      totalRegistrations: Number(agg?.totalRegistrations || 0),
       sourcesCount: 5,
       lastSyncAt: syncStatus.lastSyncAt,
       nextSyncAt: syncStatus.nextSyncAt,
@@ -169,8 +169,8 @@ router.get('/', async (req, res) => {
       }
     }
     if (search) {
-      where += ' AND (h.title LIKE ? OR h.short_desc LIKE ? OR h.location LIKE ? OR h.organizer_name LIKE ? OR h.tags LIKE ?)';
-      const s = `%${search}%`;
+      where += ' AND (LOWER(h.title) LIKE ? OR LOWER(COALESCE(h.short_desc,\'\')) LIKE ? OR LOWER(COALESCE(h.location,\'\')) LIKE ? OR LOWER(COALESCE(h.organizer_name,\'\')) LIKE ? OR LOWER(COALESCE(h.tags,\'\')) LIKE ?)';
+      const s = `%${String(search).toLowerCase()}%`;
       params.push(s, s, s, s, s);
     }
     if (category) {
@@ -228,7 +228,7 @@ router.get('/', async (req, res) => {
       ),
     ]);
 
-    const total = countRow?.c || 0;
+    const total = Number(countRow?.c || 0);
     res.set('Cache-Control', 'public, max-age=20, stale-while-revalidate=40');
     res.json({
       hackathons: fields === 'calendar' ? rows : rows.map(enrichList),

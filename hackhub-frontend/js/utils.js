@@ -3,7 +3,7 @@
 // ============================================================
 
 const Icons = {
-  brand: `<svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><rect x="3" y="13" width="4" height="8" rx="1.2"/><rect x="10" y="8" width="4" height="13" rx="1.2"/><rect x="17" y="3" width="4" height="18" rx="1.2"/></svg>`,
+  brand: `<img src="/assets/favicon.png" alt="HackHub" class="brand-logo-img">`,
   pulse: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`,
   indiaFlag: `<svg viewBox="0 0 24 18" width="16" height="12" style="border-radius:2px;flex-shrink:0"><rect width="24" height="6" fill="#FF9933"/><rect y="6" width="24" height="6" fill="#FFFFFF"/><rect y="12" width="24" height="6" fill="#138808"/><circle cx="12" cy="9" r="2" fill="none" stroke="#000080" stroke-width="0.9"/></svg>`,
   arrowRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="13" height="13"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`,

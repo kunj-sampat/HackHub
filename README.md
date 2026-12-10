@@ -129,6 +129,8 @@ Create `hackhub-backend/.env` (or verify existing values):
 PORT=3001
 JWT_SECRET=replace_with_a_strong_random_secret
 NODE_ENV=development
+# Optional: Add your Neon PostgreSQL URL to use Neon instead of local SQLite
+# DATABASE_URL=postgresql://user:password@ep-example.region.aws.neon.tech/neondb?sslmode=require
 ```
 
 ### 3. Run the Application
@@ -190,12 +192,12 @@ HackHub/
 ## Deployment & Roadmap
 
 ### Deploying to Production
+- **Database (Neon PostgreSQL):** Set `DATABASE_URL` to your Neon PostgreSQL connection string—`db.js` automatically switches from local SQLite to Neon (`pg` pool with SSL) and creates all tables & indexes on startup.
 - **Environment:** Set `NODE_ENV=production` and a strong random `JWT_SECRET`.
-- **Persistence:** Because HackHub stores data in `hackhub-backend/hackhub.db` and `hackhub-backend/uploads/certificates/`, attach a persistent disk/volume on **Railway**, **Render**, or **Fly.io**, or migrate `db.js` to **Turso (libSQL)** / **PostgreSQL** for ephemeral environments.
 - **Start Command:** `cd hackhub-backend && npm start`
 
 ### Roadmap
+- [x] Dual PostgreSQL (Neon) + SQLite storage adapter for zero-volume cloud deploys
 - [ ] Automated API & parser regression suite (`Supertest` + fixture snapshots)
 - [ ] GitHub Actions CI workflow for linting, syntax checks, and smoke tests
-- [ ] Optional Postgres / Turso storage adapter for zero-volume serverless deploys
 - [ ] Scheduled email/webhook deadline alerts for bookmarked hackathons
