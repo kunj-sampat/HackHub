@@ -5,7 +5,8 @@
 const bcrypt = require('bcryptjs');
 const path = require('path');
 
-const DATABASE_URL = process.env.DATABASE_URL ? process.env.DATABASE_URL.trim() : '';
+const RAW_DATABASE_URL = process.env.DATABASE_URL ? process.env.DATABASE_URL.trim() : '';
+const DATABASE_URL = RAW_DATABASE_URL.replace(/^jdbc:/i, '');
 const isPostgres = Boolean(DATABASE_URL);
 
 let pgPool = null;
