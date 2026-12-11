@@ -137,11 +137,7 @@ NODE_ENV=development
 ```bash
 npm start
 ```
-Open **`http://localhost:3001`**. On startup, the server initializes `hackhub.db`, seeds the demo builder account, runs an initial 5-source sync if cached data is older than 5 hours, and schedules automatic refreshes every 5 hours.
-
-**Demo Builder Credentials:**
-- **Email:** `participant@hackhub.com`
-- **Password:** `participant123`
+Open **`http://localhost:3001`**. On startup, the server initializes the Neon PostgreSQL (or local `hackhub.db`) schema, runs an initial 5-source sync if cached data is older than 5 hours, and schedules automatic refreshes every 5 hours. Users can create a personal builder account on `/register.html`.
 
 ---
 

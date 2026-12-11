@@ -2,7 +2,6 @@
 // HackHub — Database Layer (Neon PostgreSQL + SQLite Fallback)
 // Uses Neon PostgreSQL automatically when DATABASE_URL is set.
 // ============================================================
-const bcrypt = require('bcryptjs');
 const path = require('path');
 
 const RAW_DATABASE_URL = process.env.DATABASE_URL ? process.env.DATABASE_URL.trim() : '';
@@ -376,26 +375,7 @@ async function initSchema() {
 }
 
 async function seedData() {
-  const row = await get(`SELECT COUNT(*) as c FROM users WHERE role='participant'`);
-  if (row && Number(row.c) > 0) return;
-
-  const partHash = await bcrypt.hash('participant123', 10);
-  await run(
-    `INSERT INTO users (name,email,password_hash,role,avatar_url,bio,college,github,linkedin)
-     VALUES (?,?,?,?,?,?,?,?,?)
-     ON CONFLICT (email) DO NOTHING`,
-    [
-      'Alex Chen',
-      'participant@hackhub.com',
-      partHash,
-      'participant',
-      'https://ui-avatars.com/api/?name=Alex+Chen&background=0f172a&color=f8fafc&size=128',
-      'Full-stack builder focused on AI systems and developer tooling.',
-      'IIT Delhi',
-      'alexchen',
-      'alex-chen',
-    ]
-  );
+  // No demo user seeded in production builds; accounts are created via /api/auth/register.
 }
 
 module.exports = {

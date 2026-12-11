@@ -7,7 +7,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { body, validationResult } = require('express-validator');
-const { initSchema, seedData, run, isPostgres } = require('./db');
+const { initSchema, run, isPostgres } = require('./db');
 const { startScheduler } = require('./services/aggregator');
 const { authenticateToken } = require('./middleware/auth');
 const { apiLimiter, contactLimiter } = require('./middleware/rateLimit');
@@ -128,7 +128,6 @@ async function start() {
       throw new Error('JWT_SECRET must be set to a strong secret before starting HackHub.');
     }
     await initSchema();
-    await seedData();
 
     app.listen(PORT, () => {
       console.log('\nHackHub running on http://localhost:' + PORT);
@@ -136,8 +135,7 @@ async function start() {
       console.log('Frontend:  http://localhost:' + PORT);
       console.log('Database:  ' + (isPostgres ? 'Neon PostgreSQL (DATABASE_URL)' : 'Local SQLite (hackhub.db)'));
       console.log('Sources:   Unstop, Devfolio, Devnovate (India) + Devpost, MLH (Global)');
-      console.log('Auto-sync: Every 5 hours');
-      console.log('Demo user: participant@hackhub.com / participant123\n');
+      console.log('Auto-sync: Every 5 hours\n');
     });
 
     await startScheduler();
