@@ -27,19 +27,25 @@ app.use(
   })
 );
 
-const allowedOrigins = (process.env.ALLOWED_ORIGIN || '')
-  .split(',')
-  .map((o) => o.trim())
+const allowedOrigins = [
+  ...(process.env.ALLOWED_ORIGIN || '').split(','),
+  process.env.RENDER_EXTERNAL_URL || '',
+]
+  .map((o) => o.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
-  cors({
-    origin(origin, callback) {
-      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Origin not allowed by CORS'));
-    },
+  cors((req, callback) => {
+    const origin = (req.headers.origin || '').replace(/\/+$/, '');
+    const host = req.get('host');
+    const isSameOrigin =
+      Boolean(origin && host) &&
+      (origin === `https://${host}` || origin === `http://${host}`);
+
+    if (!origin || isSameOrigin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      return callback(null, { origin: true });
+    }
+    return callback(new Error('Origin not allowed by CORS'));
   })
 );
 app.use(express.json({ limit: '10mb' }));
