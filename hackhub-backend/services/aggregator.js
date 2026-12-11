@@ -141,9 +141,12 @@ function inferCategories(text = '', tags = []) {
 
 function computeStatus(regDeadline, startDate, endDate, fallback = 'open') {
   const now = Date.now();
-  const refEnd = endDate || regDeadline;
-  if (refEnd) {
-    const endMs = new Date(`${refEnd}T23:59:59Z`).getTime();
+  if (regDeadline) {
+    const dlEndMs = new Date(`${regDeadline}T23:59:59Z`).getTime();
+    if (!Number.isNaN(dlEndMs) && dlEndMs < now) return 'closed';
+  }
+  if (endDate) {
+    const endMs = new Date(`${endDate}T23:59:59Z`).getTime();
     if (!Number.isNaN(endMs) && endMs < now) return 'closed';
   }
   const dl = regDeadline || endDate;
@@ -941,11 +944,14 @@ async function syncAllSources(reason = 'scheduled') {
 
   const { added, updated } = await upsertHackathons(allItems);
 
-  // Mark past hackathons closed so stale events don't stay marked open
+  // Mark hackathons whose registration deadline or event end date has passed as closed
   const todayIso = new Date().toISOString().split('T')[0];
   await run(
-    `UPDATE hackathons SET status='closed' WHERE end_date IS NOT NULL AND end_date < ? AND status != 'closed'`,
-    [todayIso]
+    `UPDATE hackathons SET status='closed'
+     WHERE status != 'closed'
+       AND ((reg_deadline IS NOT NULL AND reg_deadline != '' AND reg_deadline < ?)
+         OR (end_date IS NOT NULL AND end_date != '' AND end_date < ?))`,
+    [todayIso, todayIso]
   );
 
   const finishedAt = new Date().toISOString();
@@ -980,9 +986,18 @@ async function getSyncStatus() {
     return syncStatusCache;
   }
 
+  const todayIso = new Date().toISOString().split('T')[0];
   const [latest, counts] = await Promise.all([
     get(`SELECT finished_at, started_at, status, total_fetched, new_added, updated_count, sources_json FROM sync_logs ORDER BY id DESC LIMIT 1`),
-    all(`SELECT source_platform, source_label, source_region, COUNT(*) as count FROM hackathons WHERE status != 'closed' GROUP BY source_platform, source_label, source_region`),
+    all(
+      `SELECT source_platform, source_label, source_region, COUNT(*) as count
+       FROM hackathons
+       WHERE status != 'closed'
+         AND (reg_deadline IS NULL OR reg_deadline = '' OR reg_deadline >= ?)
+         AND (end_date IS NULL OR end_date = '' OR end_date >= ?)
+       GROUP BY source_platform, source_label, source_region`,
+      [todayIso, todayIso]
+    ),
   ]);
 
   let sources = {};

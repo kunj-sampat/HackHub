@@ -64,8 +64,10 @@ router.get('/stats', async (req, res) => {
       return res.json(statsCache);
     }
 
+    const todayIso = new Date().toISOString().split('T')[0];
     const [agg, syncStatus] = await Promise.all([
-      get(`
+      get(
+        `
         SELECT
           COUNT(*) AS "totalHackathons",
           COALESCE(SUM(CASE WHEN status IN ('open', 'closing-soon') THEN 1 ELSE 0 END), 0) AS "activeHackathons",
@@ -74,7 +76,11 @@ router.get('/stats', async (req, res) => {
           COALESCE(SUM(participant_count), 0) AS "totalRegistrations"
         FROM hackathons
         WHERE status != 'closed'
-      `),
+          AND (reg_deadline IS NULL OR reg_deadline = '' OR reg_deadline >= ?)
+          AND (end_date IS NULL OR end_date = '' OR end_date >= ?)
+      `,
+        [todayIso, todayIso]
+      ),
       getSyncStatus(),
     ]);
 
@@ -198,11 +204,17 @@ router.get('/', async (req, res) => {
     if (solo === 'true') {
       where += ' AND h.team_min <= 1';
     }
+    const todayIso = new Date().toISOString().split('T')[0];
     if (status) {
       where += ' AND h.status = ?';
       params.push(status);
+      if (status !== 'closed') {
+        where += " AND (h.reg_deadline IS NULL OR h.reg_deadline = '' OR h.reg_deadline >= ?) AND (h.end_date IS NULL OR h.end_date = '' OR h.end_date >= ?)";
+        params.push(todayIso, todayIso);
+      }
     } else if (!ids) {
-      where += " AND h.status != 'closed'";
+      where += " AND h.status != 'closed' AND (h.reg_deadline IS NULL OR h.reg_deadline = '' OR h.reg_deadline >= ?) AND (h.end_date IS NULL OR h.end_date = '' OR h.end_date >= ?)";
+      params.push(todayIso, todayIso);
     }
     if (featured === 'true') {
       where += ' AND h.featured = 1';
@@ -251,6 +263,10 @@ router.get('/:id', async (req, res) => {
       ? await get('SELECT * FROM hackathons WHERE id = ?', [Number(raw)])
       : await get('SELECT * FROM hackathons WHERE slug = ?', [raw]);
     if (!h) return res.status(404).json({ error: 'Hackathon not found.' });
+    const todayIso = new Date().toISOString().split('T')[0];
+    if ((h.reg_deadline && h.reg_deadline < todayIso) || (h.end_date && h.end_date < todayIso)) {
+      h.status = 'closed';
+    }
     res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({ hackathon: enrichDetail(h) });
   } catch (e) {
