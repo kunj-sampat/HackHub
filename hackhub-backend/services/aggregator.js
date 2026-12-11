@@ -175,7 +175,7 @@ async function fetchJson(url, options = {}) {
       'Accept': 'application/json',
       ...(options.headers || {}),
     },
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
   return res.json();
@@ -189,7 +189,7 @@ async function fetchText(url, options = {}) {
       'Accept': 'text/html,text/markdown,text/plain,*/*',
       ...(options.headers || {}),
     },
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${url}`);
   return res.text();
@@ -208,11 +208,15 @@ async function fetchUnstop() {
   const items = [];
   const seenIds = new Set();
 
-  for (const url of urls) {
-    try {
-      const json = await fetchJson(url);
-      const list = json?.data?.data || [];
-      for (const item of list) {
+  const pageResults = await Promise.allSettled(urls.map((url) => fetchJson(url)));
+
+  pageResults.forEach((res, idx) => {
+    if (res.status !== 'fulfilled') {
+      console.warn(`[Aggregator:Unstop] Partial error on ${urls[idx]}:`, res.reason?.message);
+      return;
+    }
+    const list = res.value?.data?.data || [];
+    for (const item of list) {
         if (!item?.id || seenIds.has(item.id)) continue;
         seenIds.add(item.id);
 
@@ -304,11 +308,8 @@ async function fetchUnstop() {
           prize_breakdown: prizeBreakdown.slice(0, 6),
           faqs: [],
         });
-      }
-    } catch (err) {
-      console.warn(`[Aggregator:Unstop] Partial error on ${url}:`, err.message);
     }
-  }
+  });
   return items;
 }
 
@@ -324,15 +325,24 @@ async function fetchDevfolio() {
   const items = [];
   const seenIds = new Set();
 
-  for (const body of queries) {
-    try {
-      const json = await fetchJson('https://api.devfolio.co/api/search/hackathons', {
+  const queryResults = await Promise.allSettled(
+    queries.map((body) =>
+      fetchJson('https://api.devfolio.co/api/search/hackathons', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-      });
-      const hits = json?.hits?.hits || [];
-      for (const hit of hits) {
+      })
+    )
+  );
+
+  queryResults.forEach((res, idx) => {
+    const body = queries[idx];
+    if (res.status !== 'fulfilled') {
+      console.warn(`[Aggregator:Devfolio] Error (${body.type}):`, res.reason?.message);
+      return;
+    }
+    const hits = res.value?.hits?.hits || [];
+    for (const hit of hits) {
         const s = hit._source;
         if (!s?.uuid || seenIds.has(s.uuid)) continue;
         seenIds.add(s.uuid);
@@ -420,11 +430,8 @@ async function fetchDevfolio() {
           prize_breakdown: prizeBreakdown,
           faqs,
         });
-      }
-    } catch (err) {
-      console.warn(`[Aggregator:Devfolio] Error (${body.type}):`, err.message);
     }
-  }
+  });
   return items;
 }
 
@@ -560,11 +567,15 @@ async function fetchDevpost() {
   const items = [];
   const seenIds = new Set();
 
-  for (const url of urls) {
-    try {
-      const json = await fetchJson(url);
-      const list = json?.hackathons || [];
-      for (const h of list) {
+  const pageResults = await Promise.allSettled(urls.map((url) => fetchJson(url)));
+
+  pageResults.forEach((res, idx) => {
+    if (res.status !== 'fulfilled') {
+      console.warn(`[Aggregator:Devpost] Error on ${urls[idx]}:`, res.reason?.message);
+      return;
+    }
+    const list = res.value?.hackathons || [];
+    for (const h of list) {
         if (!h?.id || seenIds.has(h.id)) continue;
         seenIds.add(h.id);
 
@@ -627,11 +638,8 @@ async function fetchDevpost() {
           prize_breakdown: prizeClean !== 'Prizes & Swags' ? [{ place: 'Total Prize Pool', amount: prizeClean, label: 'Cash & Partner Awards' }] : [],
           faqs: [],
         });
-      }
-    } catch (err) {
-      console.warn(`[Aggregator:Devpost] Error on ${url}:`, err.message);
     }
-  }
+  });
   return items;
 }
 
@@ -738,93 +746,147 @@ async function fetchMlh() {
 // UPSERT & SYNC ORCHESTRATION
 // ============================================================
 async function upsertHackathons(items) {
-  let added = 0;
-  let updated = 0;
+  if (!items.length) return { added: 0, updated: 0 };
+
   const nowIso = new Date().toISOString();
 
-  for (const h of items) {
-    try {
-      const existing = await get(
-        'SELECT id FROM hackathons WHERE source_platform=? AND external_id=?',
-        [h.source_platform, h.external_id]
-      );
+  // 1. Single query to load existing index keys, slugs, and tracked metadata
+  const existingRows = await all(
+    `SELECT id, source_platform, external_id, slug, title, status,
+            participant_count, reg_deadline, start_date, end_date,
+            prize, mode, location, external_url
+     FROM hackathons`
+  );
 
-      if (existing) {
-        await run(
-          `UPDATE hackathons SET
-            source_label=?, source_region=?, external_url=?, organizer_name=?, organizer_avatar=?,
-            title=?, short_desc=?, full_desc=?, mode=?, location=?,
-            start_date=?, end_date=?, reg_deadline=?, prize=?,
-            team_min=?, team_max=?, participant_count=?, is_free=?, reg_fee=?,
-            banner_url=?, thumbnail_url=?, tags=?, categories=?, status=?,
-            featured=?, popular=?, rules=?, timeline=?, prize_breakdown=?, faqs=?,
-            last_synced_at=?
-          WHERE id=?`,
-          [
-            h.source_label, h.source_region, h.external_url, h.organizer_name, h.organizer_avatar,
-            h.title, h.short_desc, h.full_desc, h.mode, h.location,
-            h.start_date, h.end_date, h.reg_deadline, h.prize,
-            h.team_min, h.team_max, h.participant_count, h.is_free, h.reg_fee,
-            h.banner_url, h.thumbnail_url, JSON.stringify(h.tags), JSON.stringify(h.categories), h.status,
-            h.featured, h.popular, JSON.stringify(h.rules), JSON.stringify(h.timeline),
-            JSON.stringify(h.prize_breakdown), JSON.stringify(h.faqs),
-            nowIso, existing.id,
-          ]
-        );
-        updated++;
+  const existingByKey = new Map();
+  const usedSlugs = new Set();
+  for (const row of existingRows) {
+    existingByKey.set(`${row.source_platform}:${row.external_id}`, row);
+    if (row.slug) usedSlugs.add(row.slug);
+  }
+
+  // 2. Deduplicate incoming items and partition into unchanged vs changed/new
+  const deduped = new Map();
+  for (const h of items) {
+    const key = `${h.source_platform}:${h.external_id}`;
+    if (!deduped.has(key)) deduped.set(key, h);
+  }
+
+  let added = 0;
+  let updated = 0;
+  const toUpsert = [];
+  const unchangedIds = [];
+
+  for (const [key, h] of deduped.entries()) {
+    const prev = existingByKey.get(key);
+    if (prev) {
+      // Keep original slug stable; check if any visible metadata changed
+      h.slug = prev.slug || h.slug;
+      const same =
+        prev.title === h.title &&
+        prev.status === h.status &&
+        Number(prev.participant_count || 0) === Number(h.participant_count || 0) &&
+        (prev.reg_deadline || null) === (h.reg_deadline || null) &&
+        (prev.start_date || null) === (h.start_date || null) &&
+        (prev.end_date || null) === (h.end_date || null) &&
+        (prev.prize || '') === (h.prize || '') &&
+        (prev.mode || '') === (h.mode || '') &&
+        (prev.location || '') === (h.location || '') &&
+        (prev.external_url || '') === (h.external_url || '');
+
+      if (same) {
+        unchangedIds.push(prev.id);
       } else {
-        await run(
-          `INSERT INTO hackathons (
-            source_platform, source_label, source_region, external_id, external_url,
-            organizer_name, organizer_avatar, title, slug, short_desc, full_desc,
-            mode, location, start_date, end_date, reg_deadline, prize,
-            team_min, team_max, max_participants, participant_count, is_free, reg_fee,
-            banner_url, thumbnail_url, tags, categories, status, featured, popular,
-            rules, timeline, prize_breakdown, faqs, last_synced_at
-          ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-          [
-            h.source_platform, h.source_label, h.source_region, h.external_id, h.external_url,
-            h.organizer_name, h.organizer_avatar, h.title, h.slug, h.short_desc, h.full_desc,
-            h.mode, h.location, h.start_date, h.end_date, h.reg_deadline, h.prize,
-            h.team_min, h.team_max, h.max_participants || 0, h.participant_count || 0, h.is_free, h.reg_fee,
-            h.banner_url, h.thumbnail_url, JSON.stringify(h.tags), JSON.stringify(h.categories),
-            h.status, h.featured, h.popular,
-            JSON.stringify(h.rules), JSON.stringify(h.timeline),
-            JSON.stringify(h.prize_breakdown), JSON.stringify(h.faqs), nowIso,
-          ]
-        );
-        added++;
+        toUpsert.push(h);
+        updated++;
       }
-    } catch (err) {
-      // Handle rare slug collision gracefully (SQLite + PostgreSQL)
-      if (String(err.message).includes('hackathons.slug') || String(err.message).includes('hackathons_slug_key')) {
-        h.slug = `${h.slug}-${Math.floor(Math.random() * 10000)}`;
-        try {
-          await run(
-            `INSERT INTO hackathons (
-              source_platform, source_label, source_region, external_id, external_url,
-              organizer_name, organizer_avatar, title, slug, short_desc, full_desc,
-              mode, location, start_date, end_date, reg_deadline, prize,
-              team_min, team_max, max_participants, participant_count, is_free, reg_fee,
-              banner_url, thumbnail_url, tags, categories, status, featured, popular,
-              rules, timeline, prize_breakdown, faqs, last_synced_at
-            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-            [
-              h.source_platform, h.source_label, h.source_region, h.external_id, h.external_url,
-              h.organizer_name, h.organizer_avatar, h.title, h.slug, h.short_desc, h.full_desc,
-              h.mode, h.location, h.start_date, h.end_date, h.reg_deadline, h.prize,
-              h.team_min, h.team_max, h.max_participants || 0, h.participant_count || 0, h.is_free, h.reg_fee,
-              h.banner_url, h.thumbnail_url, JSON.stringify(h.tags), JSON.stringify(h.categories),
-              h.status, h.featured, h.popular,
-              JSON.stringify(h.rules), JSON.stringify(h.timeline),
-              JSON.stringify(h.prize_breakdown), JSON.stringify(h.faqs), nowIso,
-            ]
-          );
-          added++;
-        } catch {}
+    } else {
+      let candidateSlug = h.slug;
+      let suffix = 1;
+      while (usedSlugs.has(candidateSlug)) {
+        candidateSlug = `${h.slug}-${suffix++}`;
       }
+      h.slug = candidateSlug;
+      usedSlugs.add(candidateSlug);
+      toUpsert.push(h);
+      added++;
     }
   }
+
+  // 3. Batch upsert only new or modified rows (25 rows/query -> ~875 params, safe on SQLite & Postgres)
+  const COLS = `source_platform, source_label, source_region, external_id, external_url,
+    organizer_name, organizer_avatar, title, slug, short_desc, full_desc,
+    mode, location, start_date, end_date, reg_deadline, prize,
+    team_min, team_max, max_participants, participant_count, is_free, reg_fee,
+    banner_url, thumbnail_url, tags, categories, status, featured, popular,
+    rules, timeline, prize_breakdown, faqs, last_synced_at`;
+
+  const rowPlaceholders = '(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)';
+  const BATCH_SIZE = 25;
+
+  for (let i = 0; i < toUpsert.length; i += BATCH_SIZE) {
+    const chunk = toUpsert.slice(i, i + BATCH_SIZE);
+    const valuesSql = chunk.map(() => rowPlaceholders).join(', ');
+    const params = [];
+    for (const h of chunk) {
+      params.push(
+        h.source_platform, h.source_label, h.source_region, h.external_id, h.external_url,
+        h.organizer_name, h.organizer_avatar, h.title, h.slug, h.short_desc, h.full_desc,
+        h.mode, h.location, h.start_date, h.end_date, h.reg_deadline, h.prize,
+        h.team_min, h.team_max, h.max_participants || 0, h.participant_count || 0, h.is_free, h.reg_fee,
+        h.banner_url, h.thumbnail_url, JSON.stringify(h.tags), JSON.stringify(h.categories),
+        h.status, h.featured, h.popular,
+        JSON.stringify(h.rules), JSON.stringify(h.timeline),
+        JSON.stringify(h.prize_breakdown), JSON.stringify(h.faqs), nowIso
+      );
+    }
+
+    await run(
+      `INSERT INTO hackathons (${COLS}) VALUES ${valuesSql}
+       ON CONFLICT (source_platform, external_id) DO UPDATE SET
+         source_label = EXCLUDED.source_label,
+         source_region = EXCLUDED.source_region,
+         external_url = EXCLUDED.external_url,
+         organizer_name = EXCLUDED.organizer_name,
+         organizer_avatar = EXCLUDED.organizer_avatar,
+         title = EXCLUDED.title,
+         short_desc = EXCLUDED.short_desc,
+         full_desc = EXCLUDED.full_desc,
+         mode = EXCLUDED.mode,
+         location = EXCLUDED.location,
+         start_date = EXCLUDED.start_date,
+         end_date = EXCLUDED.end_date,
+         reg_deadline = EXCLUDED.reg_deadline,
+         prize = EXCLUDED.prize,
+         team_min = EXCLUDED.team_min,
+         team_max = EXCLUDED.team_max,
+         participant_count = EXCLUDED.participant_count,
+         is_free = EXCLUDED.is_free,
+         reg_fee = EXCLUDED.reg_fee,
+         banner_url = EXCLUDED.banner_url,
+         thumbnail_url = EXCLUDED.thumbnail_url,
+         tags = EXCLUDED.tags,
+         categories = EXCLUDED.categories,
+         status = EXCLUDED.status,
+         featured = EXCLUDED.featured,
+         popular = EXCLUDED.popular,
+         rules = EXCLUDED.rules,
+         timeline = EXCLUDED.timeline,
+         prize_breakdown = EXCLUDED.prize_breakdown,
+         faqs = EXCLUDED.faqs,
+         last_synced_at = EXCLUDED.last_synced_at`,
+      params
+    );
+  }
+
+  // 4. Single batch timestamp update for unchanged items (instead of rewriting blobs)
+  const ID_BATCH = 200;
+  for (let i = 0; i < unchangedIds.length; i += ID_BATCH) {
+    const idSlice = unchangedIds.slice(i, i + ID_BATCH);
+    const inSql = idSlice.map(() => '?').join(',');
+    await run(`UPDATE hackathons SET last_synced_at=? WHERE id IN (${inSql})`, [nowIso, ...idSlice]);
+  }
+
   return { added, updated };
 }
 
@@ -971,6 +1033,7 @@ async function startScheduler() {
 
 module.exports = {
   syncAllSources,
+  upsertHackathons,
   getSyncStatus,
   getSyncVersion,
   startScheduler,
