@@ -203,9 +203,13 @@ async function initSchema() {
       rank INTEGER,
       credential_id TEXT UNIQUE,
       image_url TEXT,
+      file_data TEXT,
+      file_mime TEXT,
       issued_date TEXT,
       created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
     )`);
+    await run(`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS file_data TEXT`);
+    await run(`ALTER TABLE certificates ADD COLUMN IF NOT EXISTS file_mime TEXT`);
 
     await run(`CREATE TABLE IF NOT EXISTS messages (
       id SERIAL PRIMARY KEY,
@@ -339,10 +343,20 @@ async function initSchema() {
       rank INTEGER,
       credential_id TEXT UNIQUE,
       image_url TEXT,
+      file_data TEXT,
+      file_mime TEXT,
       issued_date TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`);
+
+    const certCols = await all(`PRAGMA table_info(certificates)`);
+    if (!certCols.some((c) => c.name === 'file_data')) {
+      await run(`ALTER TABLE certificates ADD COLUMN file_data TEXT`);
+    }
+    if (!certCols.some((c) => c.name === 'file_mime')) {
+      await run(`ALTER TABLE certificates ADD COLUMN file_mime TEXT`);
+    }
 
     await run(`CREATE TABLE IF NOT EXISTS messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

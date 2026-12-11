@@ -206,7 +206,7 @@ function renderCertificates(certs) {
               <label class="form-label">Certificate File (Image or PDF)</label>
               <div class="upload-area" onclick="document.getElementById('cert-image-input').click()">
                 <div style="font-size:0.875rem;font-weight:600">Click to select file</div>
-                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">PNG, JPG, WEBP, or PDF up to 10MB</div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:2px">PNG, JPG, WEBP, or PDF up to 2MB</div>
               </div>
               <input type="file" id="cert-image-input" accept="image/*,.pdf" style="display:none">
               <div id="cert-file-preview" style="margin-top:0.45rem;font-size:0.78rem;color:var(--text-muted)"></div>
@@ -226,7 +226,7 @@ function renderCertificates(certs) {
   } else {
     html += `<div class="cert-grid">${certs.map((c) => {
       const fileSrc = c.file_url || c.image_url;
-      const isPdf = (c.image_url || '').toLowerCase().endsWith('.pdf');
+      const isPdf = c.file_mime === 'application/pdf' || (c.image_url || '').toLowerCase().endsWith('.pdf');
       return `
       <div class="cert-card">
         <div class="cert-thumb">
@@ -252,6 +252,12 @@ function renderCertificates(certs) {
   document.getElementById('cert-image-input')?.addEventListener('change', (e) => {
     const file = e.target.files[0];
     const prev = document.getElementById('cert-file-preview');
+    if (file && file.size > 2 * 1024 * 1024) {
+      e.target.value = '';
+      if (prev) prev.textContent = '';
+      Toast.error('Certificate file must be 2 MB or smaller.');
+      return;
+    }
     if (file && prev) prev.textContent = `Selected: ${file.name}`;
   });
 
@@ -262,7 +268,13 @@ function renderCertificates(certs) {
     formData.append('achievement', document.getElementById('cert-achievement').value.trim());
     formData.append('issued_date', document.getElementById('cert-date').value);
     const file = document.getElementById('cert-image-input').files[0];
-    if (file) formData.append('image', file);
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        Toast.error('Certificate file must be 2 MB or smaller.');
+        return;
+      }
+      formData.append('image', file);
+    }
 
     try {
       await API.uploadCertificate(formData);

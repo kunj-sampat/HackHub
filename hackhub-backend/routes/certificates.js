@@ -1,5 +1,5 @@
 // ============================================================
-// HackHub — Certificates Routes (Private File Signing & Anti-IDOR)
+// HackHub — Certificates Routes (DB-Persisted Files, 2MB Limit & Anti-IDOR)
 // ============================================================
 const express = require('express');
 const crypto = require('crypto');
@@ -13,10 +13,18 @@ const { authenticateToken, parsePositiveInt } = require('../middleware/auth');
 const router = express.Router();
 
 const uploadsDir = path.resolve(__dirname, '../uploads/certificates');
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-
-const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf']);
+const MAX_CERT_BYTES = 2 * 1024 * 1024; // 2 MB limit per certificate upload
 const FILE_TTL_MS = 15 * 60 * 1000;
+
+const ALLOWED_EXT_TO_MIME = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.pdf': 'application/pdf',
+};
+const ALLOWED_MIMES = new Set(Object.values(ALLOWED_EXT_TO_MIME));
 
 function signCertFileUrl(certId, userId) {
   const exp = Date.now() + FILE_TTL_MS;
@@ -38,29 +46,21 @@ function verifyCertFileSig(certId, userId, exp, sig) {
   return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 }
 
-function resolveSafeCertPath(imageUrl) {
-  if (!imageUrl) return null;
+function resolveSafeLegacyPath(imageUrl) {
+  if (!imageUrl || String(imageUrl).startsWith('db:')) return null;
   const filename = path.basename(String(imageUrl));
   const resolved = path.resolve(uploadsDir, filename);
   if (!resolved.startsWith(uploadsDir + path.sep)) return null;
   return resolved;
 }
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase();
-    const safeExt = ALLOWED_EXTS.has(ext) ? ext : '';
-    cb(null, `cert-${req.user.id}-${uuidv4()}${safeExt}`);
-  },
-});
-
 const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_CERT_BYTES },
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname || '').toLowerCase();
-    if (ALLOWED_EXTS.has(ext)) cb(null, true);
+    const mimeOk = !file.mimetype || ALLOWED_MIMES.has(file.mimetype.toLowerCase());
+    if (ALLOWED_EXT_TO_MIME[ext] && mimeOk) cb(null, true);
     else cb(new Error('Only JPG, PNG, GIF, WEBP, or PDF files are allowed.'));
   },
 });
@@ -68,7 +68,10 @@ const upload = multer({
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const certs = await all(
-      `SELECT c.*, h.title as hackathon_title
+      `SELECT c.id, c.user_id, c.hackathon_id, c.title, c.achievement, c.rank,
+              c.credential_id, c.image_url, c.file_mime, c.issued_date, c.created_at,
+              CASE WHEN c.file_data IS NOT NULL OR c.image_url IS NOT NULL THEN 1 ELSE 0 END AS has_file,
+              h.title AS hackathon_title
        FROM certificates c
        LEFT JOIN hackathons h ON c.hackathon_id = h.id
        WHERE c.user_id = ?
@@ -78,7 +81,7 @@ router.get('/', authenticateToken, async (req, res) => {
     res.json({
       certificates: certs.map((c) => ({
         ...c,
-        file_url: c.image_url ? signCertFileUrl(c.id, req.user.id) : null,
+        file_url: Number(c.has_file) ? signCertFileUrl(c.id, req.user.id) : null,
       })),
     });
   } catch {
@@ -86,14 +89,19 @@ router.get('/', authenticateToken, async (req, res) => {
   }
 });
 
-// Serve uploaded certificate only to its verified owner (via HMAC signature or Bearer token)
+// Serve uploaded certificate only to its verified owner (stored in PostgreSQL/SQLite)
 router.get('/:id/file', async (req, res) => {
   const certId = parsePositiveInt(req.params.id);
   if (!certId) return res.status(400).json({ error: 'Invalid certificate ID.' });
 
   try {
-    const cert = await get('SELECT id, user_id, image_url FROM certificates WHERE id = ?', [certId]);
-    if (!cert || !cert.image_url) return res.status(404).json({ error: 'Certificate file not found.' });
+    const cert = await get(
+      'SELECT id, user_id, image_url, file_data, file_mime FROM certificates WHERE id = ?',
+      [certId]
+    );
+    if (!cert || (!cert.file_data && !cert.image_url)) {
+      return res.status(404).json({ error: 'Certificate file not found.' });
+    }
 
     let authorized = verifyCertFileSig(cert.id, cert.user_id, req.query.exp, req.query.sig);
     if (!authorized) {
@@ -111,13 +119,21 @@ router.get('/:id/file', async (req, res) => {
       return res.status(403).json({ error: 'Access denied: you do not have permission to view this file.' });
     }
 
-    const filePath = resolveSafeCertPath(cert.image_url);
-    if (!filePath || !fs.existsSync(filePath)) {
+    if (cert.file_data) {
+      const buf = Buffer.from(cert.file_data, 'base64');
+      res.setHeader('Content-Type', cert.file_mime || 'application/octet-stream');
+      res.setHeader('Content-Disposition', 'inline');
+      res.setHeader('Cache-Control', 'private, max-age=900');
+      return res.send(buf);
+    }
+
+    const legacyPath = resolveSafeLegacyPath(cert.image_url);
+    if (!legacyPath || !fs.existsSync(legacyPath)) {
       return res.status(404).json({ error: 'Certificate file missing.' });
     }
 
     res.setHeader('Cache-Control', 'private, max-age=900');
-    return res.sendFile(filePath);
+    return res.sendFile(legacyPath);
   } catch {
     return res.status(500).json({ error: 'Failed to retrieve certificate file.' });
   }
@@ -133,18 +149,34 @@ router.post('/', authenticateToken, upload.single('image'), async (req, res) => 
     : new Date().toISOString().split('T')[0];
 
   if (!title) return res.status(400).json({ error: 'Title required.' });
+
   try {
     const credentialId = 'HH-' + uuidv4().split('-')[0].toUpperCase();
-    const imageUrl = req.file ? `/uploads/certificates/${req.file.filename}` : null;
+    let imageUrl = null;
+    let fileData = null;
+    let fileMime = null;
+
+    if (req.file) {
+      const ext = path.extname(req.file.originalname || '').toLowerCase();
+      fileMime = ALLOWED_EXT_TO_MIME[ext] || req.file.mimetype || 'application/octet-stream';
+      fileData = req.file.buffer.toString('base64');
+      imageUrl = `db:cert-${credentialId}${ext}`;
+    }
+
     const result = await run(
-      `INSERT INTO certificates (user_id,hackathon_id,title,achievement,rank,credential_id,image_url,issued_date) VALUES (?,?,?,?,?,?,?,?)`,
-      [req.user.id, hackathonId, title, achievement, rank, credentialId, imageUrl, issuedDate]
+      `INSERT INTO certificates (user_id,hackathon_id,title,achievement,rank,credential_id,image_url,file_data,file_mime,issued_date)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      [req.user.id, hackathonId, title, achievement, rank, credentialId, imageUrl, fileData, fileMime, issuedDate]
     );
-    const cert = await get('SELECT * FROM certificates WHERE id=?', [result.lastID]);
+    const cert = await get(
+      `SELECT id, user_id, hackathon_id, title, achievement, rank, credential_id, image_url, file_mime, issued_date, created_at
+       FROM certificates WHERE id=?`,
+      [result.lastID]
+    );
     res.status(201).json({
       certificate: {
         ...cert,
-        file_url: cert.image_url ? signCertFileUrl(cert.id, req.user.id) : null,
+        file_url: imageUrl ? signCertFileUrl(cert.id, req.user.id) : null,
       },
     });
   } catch (e) {
@@ -158,12 +190,12 @@ router.delete('/:id', authenticateToken, async (req, res) => {
   if (!certId) return res.status(400).json({ error: 'Invalid certificate ID.' });
 
   try {
-    const cert = await get('SELECT * FROM certificates WHERE id=?', [certId]);
+    const cert = await get('SELECT id, user_id, image_url FROM certificates WHERE id=?', [certId]);
     if (!cert) return res.status(404).json({ error: 'Not found.' });
     if (Number(cert.user_id) !== req.user.id) {
       return res.status(403).json({ error: 'Access denied: you do not own this certificate.' });
     }
-    const fp = resolveSafeCertPath(cert.image_url);
+    const fp = resolveSafeLegacyPath(cert.image_url);
     if (fp && fs.existsSync(fp)) fs.unlinkSync(fp);
     await run('DELETE FROM certificates WHERE id=? AND user_id=?', [certId, req.user.id]);
     res.json({ message: 'Deleted.' });

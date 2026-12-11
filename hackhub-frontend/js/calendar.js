@@ -249,7 +249,7 @@ async function initCertificatesPage() {
     } else {
       container.innerHTML = certs.map((c) => {
         const fileSrc = c.file_url || c.image_url;
-        const isPdf = (c.image_url || '').toLowerCase().endsWith('.pdf');
+        const isPdf = c.file_mime === 'application/pdf' || (c.image_url || '').toLowerCase().endsWith('.pdf');
         return `
         <div class="cert-card">
           <div class="cert-thumb">

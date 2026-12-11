@@ -106,6 +106,9 @@ app.use('/api', (err, _req, res, _next) => {
   if (err && err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Malformed JSON payload.' });
   }
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ error: 'Certificate file must be 2 MB or smaller.' });
+  }
   if (err && err.message && err.message.includes('Only JPG')) {
     return res.status(400).json({ error: err.message });
   }
